@@ -33,6 +33,20 @@ int main(){
   }
   assert(deps==40-rank);
  }
+ // Verify the multiplicative invariant independently, including reuse of
+ // prior rows and cancellation of more than one prime in an elimination.
+ struct Product {uint64_t raw=1,extra=1;};
+ constexpr uint64_t modulus=1000003;
+ for(unsigned trial=0;trial<100;++trial){
+  c3::LPBasis<Product> basis;
+  for(unsigned j=0;j<80;++j){
+   Product rel;std::vector<uint64_t> ps;
+   for(unsigned k=0;k<3;++k){uint64_t p=2+rng()%13;ps.push_back(p);rel.raw=rel.raw*p%modulus;}
+   auto status=basis.reduce(ps,rel,[](Product& r,uint64_t p){r.extra=r.extra*p%modulus;},
+    [](Product& a,const Product& b){a.raw=a.raw*b.raw%modulus;a.extra=a.extra*b.extra%modulus;return true;});
+   if(status==c3::LPStatus::dependency)assert(rel.raw==rel.extra*rel.extra%modulus);
+  }
+ }
  auto split=[](uint64_t n)->uint64_t{for(uint64_t p=2;p*p<=n;++p)if(n%p==0)return p;return 0;};
  auto prime=[&](uint64_t n){return n>1&&!split(n);};
  auto t=c3::triple_split(11*13*17,10,20,split,prime);assert((t==std::array<uint64_t,3>{11,13,17}));

@@ -29,5 +29,6 @@ and check repeated-prime cancellation and exact three-prime classification.
 Run paired default or experimental benchmarks:
   python3 benchmarks/core3_lp_compare.py --threads 8 --runs 3 --input 3
   python3 benchmarks/core3_lp_compare.py --threads 8 --runs 1 --input 3 --triple
+A bounded end-to-end CI test exercises actual triple collection without requiring a complete factorization. The parity tests also independently verify the square-product invariant. Use --tune --config triple2 --config triple4 to compare only those alternatives.
 Triple mode may take longer or fail within the position budget. Automatic
 factor-base optimization and adaptive thresholds remain future work.

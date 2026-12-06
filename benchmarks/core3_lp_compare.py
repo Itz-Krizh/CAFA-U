@@ -12,6 +12,7 @@ p.add_argument("--quick",action="store_true")
 p.add_argument("--input",type=int,help="Run only one of the known synthetic inputs, 0-based index")
 p.add_argument("--tune",action="store_true")
 p.add_argument("--triple",action="store_true",help="Enable experimental triple-large-prime mode")
+p.add_argument("--config",action="append",help="Restrict --tune to named configurations")
 p.add_argument("--heldout",type=int,default=0)
 p.add_argument("--fast-args",nargs=argparse.REMAINDER,default=[])
 a=p.parse_args()
@@ -40,6 +41,10 @@ def run(core,n,expected,extra=(),profile=False):
 def compact(j):
  return {"elapsed_us":j["elapsed_us"],"positions":j["sieve_positions"],"relations":j["relations"],"solver":j.get("core3_next",{}),"fast":j.get("core3_fast",{}),"periodic":j.get("core3_periodic",{}),"math":j.get("core3_math",{}),"lp":j.get("core3_lp",{})}
 configs={"triple2":["--triple-large-prime","--triple-span","2"],"triple4":["--triple-large-prime","--triple-span","4"],"triple8":["--triple-large-prime","--triple-span","8"],"baseline_math":[],"random_family":["--family-trials","1"],"no_two_powers":["--no-two-powers"],"no_probe":["--no-filter-probe"],"strict_cofactors":["--strict-cofactors"],"dlp512":["--dlp-effort","512"],"dlp1024":["--dlp-effort","1024"],"pilot350k":["--pilot-bound","350000"],"pilot650k":["--pilot-bound","650000"],"pilot750k":["--pilot-bound","750000"],"no_wheel":["--no-wheel"],"wheel11":["--wheel-prime","11"],"gmp_lift":["--gmp-lift"],"full_log":["--full-log"],"saturating":["--saturating-add"],"default":[],"float":["--float-sieve"],"scale128":["--score-scale","128"],"tighten1":["--sieve-tighten","1"],"lp48":["--lp-multiplier","48"],"lp64":["--lp-multiplier","64"],"interval128k":["--sieve-half","131072"],"interval32k":["--sieve-half","32768"],"bound350k":["--factor-base","350000"],"bound750k":["--factor-base","750000"],"unblocked":["--unblocked-sieve"],"queue2":["--batch-multiplier","2"]}
+if a.config:
+ if not a.tune:p.error("--config requires --tune")
+ if any(k not in configs for k in a.config):p.error("unknown configuration")
+ configs={k:configs[k] for k in a.config}
 for x,y in pairs:
  n=x*y;expected=sorted([x,y])
  if a.tune:
