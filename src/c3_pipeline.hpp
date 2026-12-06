@@ -3,6 +3,8 @@
 #include <deque>
 #include <future>
 #include <mutex>
+#include <memory>
+#include <utility>
 #include <thread>
 #include <vector>
 #include <stdexcept>
