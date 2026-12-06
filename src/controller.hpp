@@ -29,6 +29,23 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   const uint64_t work=bits>=88&&bits<=160?std::min<uint64_t>(budget-s.steps,32768):budget-s.steps;
   Z d=attempt("rho",work,0,[&]{return rho_big(v,s.steps+work,chunks,s);});if(proper(d,v))return d;
  }
+ #ifdef CAFA_CORE_IV
+ if(bits>256){
+  unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
+  for(unsigned i=0;i<c4::stages;++i){
+   auto stage=c4::schedule[i];unsigned count=c4::curves_per_stage;
+   Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
+   offset+=count;
+   if(proper(d,v)){++s.ecm;return d;}
+  }
+  // Experimental extension only with explicit work and factor-base
+  // budgets; failure remains unresolved, never reported as prime.
+  if(c4::extended_sieve&&bits<=288&&controller_explicit_bound&&controller_explicit_positions&&qs_positions){
+   return attempt("c4_siqs",qs_positions,qs_bound,[&]{return siqs_resumable(v,qs_positions,qs_bound,qs_stats,true,true);});
+  }
+  return 0;
+ }
+#endif
  const unsigned early_curves=bits>160?16:bits>100?2:0;
  auto ecm=[&](unsigned count,unsigned offset)->Z{
   if(!count)return 0;

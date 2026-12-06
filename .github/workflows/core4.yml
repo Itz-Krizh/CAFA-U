@@ -1,0 +1,33 @@
+name: Core IV large-input extraction
+on:
+  push:
+    branches: [rc4/parallel-extraction]
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','.github/workflows/core4.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake libgmp-dev python3-sympy
+      - name: Build pinned solver
+        run: |
+          git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
+          git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
+          cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
+          cmake --build build --target cafa-c4 cafa-c3-lp -j2
+      - run: ctest --test-dir build -R c4-smoke --output-on-failure
+      - run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
+      - name: Synthetic large-input comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_extraction.py --threads 4 --runs 1 --timeout 90 | tee core4-results.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core4-extraction
+          path: core4-results.jsonl
