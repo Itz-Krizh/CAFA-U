@@ -10,6 +10,7 @@
 #include "c3_next.hpp"
 #ifdef CAFA_CORE_III_FAST
 #include "c3_fast.hpp"
+#include "c3_filter.hpp"
 #include "c3_pipeline.hpp"
 #endif
 #ifdef CAFA_HAVE_BLANCZOS
@@ -71,18 +72,50 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  #if defined(CAFA_CORE_III_NEXT) && defined(CAFA_HAVE_BLANCZOS)
  bool deferred=c3::use_lanczos&&sparse&&width(original)>=192;
  std::vector<std::vector<unsigned>> columns;
+#ifdef CAFA_CORE_III_FAST
+ std::vector<unsigned char> seen_row(F+1);unsigned active_rows=0;
+#endif
  auto run_lanczos=[&]()->Z{
   ++c3::lanczos_calls;auto start=std::chrono::steady_clock::now();
+  #ifdef CAFA_CORE_III_FAST
+  auto f=c3::contract(F+1,columns,c3::structured);
+  c3::filtered_rows=f.rows;c3::filtered_cols=f.groups.size();c3::filtered_nonzeros=f.coords.size()/2;
+  std::vector<uint64_t> masks(f.groups.size());
+  std::vector<unsigned char> nonzero(f.groups.size());for(size_t j=1;j<f.coords.size();j+=2)nonzero[f.coords[j]]=1;
+  // Directly test zero columns, including those exposed by contraction.
+  for(unsigned j=0;j<f.groups.size();++j)if(!nonzero[j]){
+   Z dep=0,check=0;for(unsigned id:f.groups[j]){mpz_combit(dep.get_mpz_t(),id);for(unsigned r:columns[id])mpz_combit(check.get_mpz_t(),r);}
+   if(dep==0||check!=0)continue;
+   Z g=recover(dep);if(proper(g,original)){++c3::lanczos_valid;c3::lanczos_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();return g;}
+  }
+  unsigned count=0;
+  // The external solver ignores structurally zero columns. Compact them
+  // explicitly so its 64-column surplus is measured on nonzero columns.
+  std::vector<unsigned> live_map,reverse_map(f.groups.size());
+  for(unsigned j=0;j<f.groups.size();++j)if(nonzero[j]){reverse_map[j]=live_map.size();live_map.push_back(j);}
+  if(f.rows&&live_map.size()>=uint64_t(f.rows)+64){
+   for(size_t j=1;j<f.coords.size();j+=2)f.coords[j]=reverse_map[f.coords[j]];
+   std::vector<uint64_t> compact(live_map.size());
+   count=c3::solve_external(f.coords,f.rows,compact,c3::lanczos_threads?c3::lanczos_threads:setting("CAFA_COLLECT_THREADS",1));
+   for(unsigned j=0;j<live_map.size();++j)masks[live_map[j]]=compact[j];
+#else
   auto f=c3::filter(F+1,columns);
   std::vector<uint64_t> masks(f.originals.size());
   unsigned count=0;
   if(f.rows&&f.originals.size()>=uint64_t(f.rows)+64){
    count=c3::solve_external(f.coords,f.rows,masks,setting("CAFA_COLLECT_THREADS",1));
+#endif
    count=std::min(count,64u);
   }
   c3::lanczos_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
   // Independently verify every dependency against the original unfiltered matrix.
-  for(unsigned bit=0;bit<count;++bit){Z dep=0,check=0;for(unsigned j=0;j<masks.size();++j)if((masks[j]>>bit)&1){unsigned id=f.originals[j];mpz_setbit(dep.get_mpz_t(),id);for(unsigned r:columns[id])mpz_combit(check.get_mpz_t(),r);}
+  for(unsigned bit=0;bit<count;++bit){Z dep=0,check=0;for(unsigned j=0;j<masks.size();++j)if((masks[j]>>bit)&1){
+#ifdef CAFA_CORE_III_FAST
+   for(unsigned id:f.groups[j]){mpz_combit(dep.get_mpz_t(),id);for(unsigned r:columns[id])mpz_combit(check.get_mpz_t(),r);}
+#else
+   unsigned id=f.originals[j];mpz_setbit(dep.get_mpz_t(),id);for(unsigned r:columns[id])mpz_combit(check.get_mpz_t(),r);
+#endif
+}
    if(dep==0||check!=0)continue;++c3::lanczos_valid;Z g=recover(dep);if(proper(g,original))return g;
   }
   return 0;
@@ -97,9 +130,19 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 #endif
  auto submit=[&](QRel rel)->Z{++s.relations;Z v=parity_vector(rel),dep=0;mpz_setbit(dep.get_mpz_t(),rels.size());rels.push_back(std::move(rel));
 #if defined(CAFA_CORE_III_NEXT) && defined(CAFA_HAVE_BLANCZOS)
-  if(deferred){std::vector<unsigned> col;for(mp_bitcnt_t i=mpz_scan1(v.get_mpz_t(),0);i<F+1;i=mpz_scan1(v.get_mpz_t(),i+1))col.push_back(i);columns.push_back(std::move(col));
+  if(deferred){std::vector<unsigned> col;for(mp_bitcnt_t i=mpz_scan1(v.get_mpz_t(),0);i<F+1;i=mpz_scan1(v.get_mpz_t(),i+1))col.push_back(i);
+#ifdef CAFA_CORE_III_FAST
+   for(unsigned r:col)if(!seen_row[r]){seen_row[r]=1;++active_rows;}
+#endif
+   columns.push_back(std::move(col));
    if(v==0){Z g=recover(dep);if(proper(g,original))return g;}
-   if(rels.size()>=uint64_t(F)+65){Z g=run_lanczos();if(proper(g,original))return g;return finish_deferred();}
+   if(rels.size()>=uint64_t(
+#ifdef CAFA_CORE_III_FAST
+      c3::early_lanczos?active_rows:F+1
+#else
+      F+1
+#endif
+      )+64){Z g=run_lanczos();if(proper(g,original))return g;return finish_deferred();}
    return 0;
   }
 #endif

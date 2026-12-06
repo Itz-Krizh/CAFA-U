@@ -27,7 +27,7 @@ int main(int argc,char** argv){try{
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
 #if defined(CAFA_CORE_III_FAST)
- "CAFA-U Core III experimental 0.3; Usage: cafa-c3-fast [--siqs-profile] [--no-pipeline] [--no-fast-roots] [--score-scale 128|256] [--sieve-tighten N] [--sieve-slack N] [--lp-multiplier N] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
+ "CAFA-U Core III experimental 0.3; Usage: cafa-c3-fast [--siqs-profile] [--no-pipeline] [--no-fast-roots] [--score-scale 128|256] [--sieve-tighten N] [--sieve-slack N] [--lp-multiplier N] [--single-lp-multiplier N] [--no-early-lanczos] [--no-structured-filter] [--lanczos-threads N] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_NEXT)
  "CAFA-U Core III experimental 0.2; Usage: cafa-c3-next [--siqs-profile] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III)
@@ -54,6 +54,8 @@ int main(int argc,char** argv){try{
  if(a=="--sieve-slack"){c3::score_bias_quarters=int(parse_num(val(),0,8));continue;}
  if(a=="--lp-multiplier"){c3::lp_multiplier=parse_num(val(),16,128);continue;}
  if(a=="--single-lp-multiplier"){c3::single_lp_multiplier=parse_num(val(),16,128);continue;}
+ if(a=="--no-early-lanczos"){c3::early_lanczos=false;continue;}if(a=="--no-structured-filter"){c3::structured=false;continue;}
+ if(a=="--lanczos-threads"){c3::lanczos_threads=parse_num(val(),1,16);continue;}
 #endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
  #ifdef CAFA_CORE_II
@@ -116,7 +118,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
  <<",\"cache_blocked\":"<<((c3::integer_sieve&&c3::cache_blocked)?"true":"false")<<",\"lanczos_calls\":"<<c3::lanczos_calls<<",\"lanczos_valid\":"<<c3::lanczos_valid<<",\"lanczos_fallbacks\":"<<c3::lanczos_fallbacks<<",\"lanczos_ns\":"<<c3::lanczos_ns<<",\"batch_multiplier\":"<<c3::batch_multiplier<<'}';
 #endif
  #ifdef CAFA_CORE_III_FAST
- std::cout<<",\"core3_fast\":{\"pipeline\":"<<(c3::pipeline?"true":"false")<<",\"queued_jobs\":"<<c3::queued_jobs<<",\"discarded_jobs\":"<<c3::discarded_jobs<<",\"score_scale\":"<<c3::scale<<",\"score_bias_quarters\":"<<c3::score_bias_quarters<<",\"lp_multiplier\":"<<c3::lp_multiplier<<'}';
+ std::cout<<",\"core3_fast\":{\"pipeline\":"<<(c3::pipeline?"true":"false")<<",\"queued_jobs\":"<<c3::queued_jobs<<",\"discarded_jobs\":"<<c3::discarded_jobs<<",\"score_scale\":"<<c3::scale<<",\"score_bias_quarters\":"<<c3::score_bias_quarters<<",\"lp_multiplier\":"<<c3::lp_multiplier<<",\"filtered_rows\":"<<c3::filtered_rows<<",\"filtered_cols\":"<<c3::filtered_cols<<",\"filtered_nonzeros\":"<<c3::filtered_nonzeros<<'}';
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;
