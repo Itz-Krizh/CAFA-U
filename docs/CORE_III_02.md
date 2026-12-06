@@ -23,6 +23,9 @@ upstream library separately from the pinned revision and configure
 -DCAFA_BLANCZOS_LIBRARY=/absolute/path/to/libblanczos.so. Compare results with
 python3 benchmarks/core3_next_compare.py --threads 8 --runs 3
 and ablate using --gaussian, --float-sieve and --batch-multiplier 1.
-Set OMP_NUM_THREADS=8 for the external solver to limit its OpenMP team.
+The external solver is isolated in a sibling cafa-lanczos-worker process with
+a 45-second per-call timeout, a thread limit matching the collector and a
+binary protocol; process failures fall back to Gaussian. Keep the helper
+next to cafa-c3-next. Upstream source is not copied into this repository.
 No speed claim until measured. Different candidate thresholds, batch sizes
 and matrix policy mean relation counts and stopping positions can change.

@@ -8,6 +8,9 @@
 #endif
 #ifdef CAFA_CORE_III_NEXT
 #include "c3_next.hpp"
+#ifdef CAFA_HAVE_BLANCZOS
+#include "c3_lanczos_bridge.hpp"
+#endif
 #endif
 #ifdef CAFA_CORE_II
 #include <immintrin.h>
@@ -70,7 +73,7 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
   std::vector<uint64_t> masks(f.originals.size());
   unsigned count=0;
   if(f.rows&&f.originals.size()>=uint64_t(f.rows)+64){
-   count=blanczos(f.coords.data(),f.coords.size()/2,f.rows,f.originals.size(),masks.data());
+   count=c3::solve_external(f.coords,f.rows,masks,setting("CAFA_COLLECT_THREADS",1));
    count=std::min(count,64u);
   }
   c3::lanczos_ns+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-start).count();
@@ -108,6 +111,9 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  std::vector<unsigned> mmod(F);for(unsigned j=0;j<F;++j)mmod[j]=M%fb[j].p;
  #ifdef CAFA_CORE_III
  std::vector<uint32_t> reciprocals(F);for(unsigned j=0;j<F;++j)reciprocals[j]=c3::reciprocal(fb[j].p);
+#ifdef CAFA_CORE_III_NEXT
+ std::vector<uint16_t> integer_weights(F);for(unsigned j=0;j<F;++j)integer_weights[j]=c3::weight<uint16_t>(fb[j].logp);
+#endif
 #endif
  const unsigned workers=setting("CAFA_COLLECT_THREADS",1);if(workers<1||workers>64)throw std::invalid_argument("collector threads 1..64");
  std::ostringstream config;config<<"CAFA-COLLECT-v1 "<<original<<' '<<multiplier<<' '<<bound<<' '<<flags<<' '<<M<<' '<<lpmax<<' '<<dblmax<<' '<<setting("CAFA_SLACK",0);
@@ -137,7 +143,7 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  if(use_bucket){cut=std::lower_bound(fb.begin(),fb.end(),bucket_size,[](const QPrime &q,unsigned p){return q.p<p;})-fb.begin();buckets.resize((len+bucket_size-1)/bucket_size);}
  auto weight_at=[&](unsigned j)->Score{
 #ifdef CAFA_CORE_III_NEXT
- return c3::weight<Score>(fb[j].logp);
+ if constexpr(std::is_same_v<Score,uint16_t>)return integer_weights[j];else return fb[j].logp;
 #else
  return fb[j].logp;
 #endif
@@ -260,8 +266,12 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  collect_timer.stop();if(c3::profile){for(size_t i=0;i<results.size();++i){c3::add(results[i].times);++c3::jobs;c3::replayed+=replay[i];}}
  c3::Timer merge_timer(c3::totals,c3::merge);
 #endif
- if(monitor)for(const auto&j:jobs)s.positions+=j.len;
- for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!monitor)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
+ bool count_batch=monitor!=nullptr;
+#ifdef CAFA_CORE_III_NEXT
+ count_batch=true;
+#endif
+ if(count_batch)for(const auto&j:jobs)s.positions+=j.len;
+ for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!count_batch)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
  while(done<maxpos){
 #ifdef CAFA_CORE_III
  c3::Timer poly_timer(c3::totals,c3::polynomial);

@@ -14,3 +14,12 @@ jobs:
       - run: /usr/bin/python3 tests/controller_test.py build/cafa-c2
       - run: /usr/bin/python3 tests/verify.py build/cafa-c3-next --quick
       - run: /usr/bin/python3 benchmarks/core3_next_compare.py --quick --runs 1 --threads 4
+      - name: Build pinned external Block Lanczos library
+        run: |
+          git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
+          git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
+          cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
+          cmake -S . -B build-lanczos -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
+          cmake --build build-lanczos --target cafa-c3-next c3-lanczos-test -j2
+          ctest --test-dir build-lanczos -R "c3-lanczos-dependencies|c3-next-smoke" --output-on-failure

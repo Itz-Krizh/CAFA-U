@@ -54,6 +54,4 @@ inline Filtered filter(unsigned rows,const std::vector<std::vector<unsigned>>& c
  return out;
 }
 }
-#ifdef CAFA_HAVE_BLANCZOS
-extern "C" uint32_t blanczos(const uint32_t*,uint64_t,uint32_t,uint32_t,uint64_t*);
-#endif
+
