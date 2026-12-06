@@ -15,13 +15,13 @@ int main(int argc,char** argv){try{
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
 #ifdef CAFA_CORE_II
- "CAFA-U Core II experimental 0.3 (SIQS fast path)\n"
+ "CAFA-U Core II experimental 0.4 (adaptive SIQS)\n"
 #else
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
 #ifdef CAFA_CORE_II
- "CAFA-U Core II experimental 0.3; default profile: auto\nUsage: cafa-c2 [--profile auto|standard|balanced|extended]"
+ "CAFA-U Core II experimental 0.4; default profile: auto\nUsage: cafa-c2 [--profile auto|standard|balanced|extended]"
 #else
  "CAFA-U 0.9.0-rc1\nUsage: cafa [--profile standard|balanced|extended]"
 #endif
@@ -57,7 +57,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
  std::cout<<"{\"n\":\""<<n<<"\",\"status\":\""<<(proven?"complete_proven":complete?"complete_probable":"unresolved")<<"\",\"factors\":[";for(size_t i=0;i<out.size();++i){if(i)std::cout<<',';std::cout<<"{\"value\":\""<<out[i].n<<"\",\"status\":\""<<(out[i].status==2?"prime":out[i].status==1?"probable_prime":"unresolved_composite")<<"\"}";}std::cout<<"],\"elapsed_us\":"<<std::chrono::duration<double,std::micro>(end-start).count()<<",\"rho_steps\":"<<s.steps<<",\"multiprecision_chunk_minors\":"<<s.minors<<",\"multiprecision_chunk_hits\":"<<s.hits<<",\"sieve_positions\":"<<qs_stats.positions<<",\"relations\":"<<qs_stats.relations;
 #ifdef CAFA_CORE_II
  if(controller_auto){std::cout<<",\"controller\":{\"mode\":\"auto\",\"native_calls\":"<<s.native<<",\"fermat_hits\":"<<s.fermat<<",\"pm1_hits\":"<<s.pm1<<",\"ecm_curves\":"<<s.curves<<",\"ecm_hits\":"<<s.ecm<<",\"attempts\":[";
- for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
+ for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"relations\":"<<e.relations<<",\"factor_base_size\":"<<e.factor_base_size<<",\"projected_positions\":"<<e.projected_positions<<",\"progress_samples\":"<<e.progress_samples<<",\"stop_reason\":\""<<e.stop_reason<<"\",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;
