@@ -21,6 +21,8 @@ jobs:
       - run: /usr/bin/python3 benchmarks/core3_periodic_compare.py --quick --runs 1 --threads 4
       - run: /usr/bin/python3 tests/verify.py build/cafa-c3-math --quick
       - run: /usr/bin/python3 benchmarks/core3_math_compare.py --quick --runs 1 --threads 4
+      - run: /usr/bin/python3 tests/verify.py build/cafa-c3-lp --quick
+      - run: /usr/bin/python3 benchmarks/core3_lp_compare.py --quick --runs 1 --threads 4
       - name: Build pinned external Block Lanczos library
         run: |
           git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
@@ -28,10 +30,12 @@ jobs:
           cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
           cmake -S . -B build-lanczos -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
-          cmake --build build-lanczos --target cafa-c3-next cafa-c3-fast cafa-c3-periodic cafa-c3-math c3-lanczos-test c3-fast-test c3-periodic-test c3-math-test -j2
+          cmake --build build-lanczos --target cafa-c3-next cafa-c3-fast cafa-c3-periodic cafa-c3-math cafa-c3-lp c3-lanczos-test c3-fast-test c3-periodic-test c3-math-test c3-lp-test -j2
           ctest --test-dir build-lanczos -R "c3-lanczos-dependencies|c3-next-smoke|c3-fast" --output-on-failure
           /usr/bin/python3 benchmarks/core3_fast_compare.py --build build-lanczos --threads 4 --runs 1
           ctest --test-dir build-lanczos -R c3-periodic --output-on-failure
           /usr/bin/python3 benchmarks/core3_periodic_compare.py --build build-lanczos --threads 4 --runs 1
           ctest --test-dir build-lanczos -R c3-math --output-on-failure
           /usr/bin/python3 benchmarks/core3_math_compare.py --build build-lanczos --threads 4 --runs 1
+          ctest --test-dir build-lanczos -R c3-lp --output-on-failure
+          /usr/bin/python3 benchmarks/core3_lp_compare.py --build build-lanczos --threads 4 --runs 1 --input 3

@@ -12,9 +12,14 @@ int main(int argc,char** argv){try{
  "standard"
 #endif
  ,checkpoint;std::vector<std::string> inputs;uint64_t rho=100000,pos=UINT64_MAX;unsigned bound=0,threads=0;bool require=false;
+#ifdef CAFA_CORE_III_LP
+ c3::filter_probe=false;
+#endif
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
-#if defined(CAFA_CORE_III_MATH)
+#if defined(CAFA_CORE_III_LP)
+ "CAFA-U Core III experimental 0.6 (large-prime parity basis)\n"
+#elif defined(CAFA_CORE_III_MATH)
  "CAFA-U Core III experimental 0.5 (mathematical yield)\n"
 #elif defined(CAFA_CORE_III_PERIODIC)
  "CAFA-U Core III experimental 0.4 (periodic sieve and native Hensel lift)\n"
@@ -30,7 +35,9 @@ int main(int argc,char** argv){try{
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
-#if defined(CAFA_CORE_III_MATH)
+#if defined(CAFA_CORE_III_LP)
+ "CAFA-U Core III experimental 0.6; Usage: cafa-c3-lp [--triple-large-prime] [--triple-span 2..16] [--lp-width-cap N] [--filter-probe] [--siqs-profile] [--pilot-bound N] [--dlp-effort N] [--profile auto|standard|balanced|extended]"
+#elif defined(CAFA_CORE_III_MATH)
  "CAFA-U Core III experimental 0.5; Usage: cafa-c3-math [--family-trials N] [--no-two-powers] [--no-filter-probe] [--strict-cofactors] [--dlp-effort N] [--pilot-bound N] [--adaptive-pilot] [--siqs-profile] [--lp-multiplier N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_PERIODIC)
  "CAFA-U Core III experimental 0.4; Usage: cafa-c3-periodic [--no-wheel] [--wheel-prime 3|5|7|11] [--gmp-lift] [--full-log] [--saturating-add] [--siqs-profile] [--no-pipeline] [--score-scale 128|256] [--sieve-tighten N] [--lp-multiplier N] [--profile auto|standard|balanced|extended]"
@@ -81,6 +88,12 @@ int main(int argc,char** argv){try{
  if(a=="--pilot-bound"){c3::pilot_bound_override=parse_num(val(),1000,1000000);continue;}
  if(a=="--adaptive-pilot"){c3::adaptive_pilot=true;continue;}
 #endif
+ #ifdef CAFA_CORE_III_LP
+ if(a=="--triple-large-prime"){c3::triple_large_prime=true;continue;}
+ if(a=="--triple-span"){c3::triple_span=parse_num(val(),2,16);continue;}
+ if(a=="--lp-width-cap"){c3::lp_width_cap=parse_num(val(),8,128);continue;}
+ if(a=="--filter-probe"){c3::filter_probe=true;continue;}
+#endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
  #ifdef CAFA_CORE_II
  controller_auto=profile=="auto";
@@ -89,6 +102,9 @@ int main(int argc,char** argv){try{
  if(!controller_auto&&profile!="standard"&&profile!="balanced"&&profile!="extended")throw std::invalid_argument("invalid profile");
 #else
  if(profile!="standard"&&profile!="balanced"&&profile!="extended")throw std::invalid_argument("invalid profile");
+#endif
+ #ifdef CAFA_CORE_III_LP
+ if(c3::triple_large_prime&&!checkpoint.empty())throw std::invalid_argument("triple large-prime checkpoints are not supported");
 #endif
  bool ext=profile=="extended";
  for(const char*k:{"CAFA_MEDIUM","CAFA_CHECKPOINT","CAFA_MATRIX_STATS","CAFA_THREADS","CAFA_OPT","CAFA_COLLECT_THREADS","CAFA_SPARSE_MATRIX","CAFA_BUCKET","CAFA_M","CAFA_LP","CAFA_SINGLE_LP","CAFA_SLACK","CAFA_ACCUM","CAFA_SIMD","CAFA_CO_SIMD"})unsetenv(k);
@@ -126,6 +142,9 @@ if(!checkpoint.empty())setting_set("CAFA_CHECKPOINT",checkpoint);
 #ifdef CAFA_CORE_III_MATH
  c3::reset_math();
 #endif
+#ifdef CAFA_CORE_III_LP
+ c3::reset_lp();
+#endif
 auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);auto end=std::chrono::steady_clock::now();bool complete=std::all_of(out.begin(),out.end(),[](const Piece&p){return p.status>0;});bool proven=complete&&std::all_of(out.begin(),out.end(),[](const Piece&p){return p.status==2;});all&=complete;
  std::cout<<"{\"n\":\""<<n<<"\",\"status\":\""<<(proven?"complete_proven":complete?"complete_probable":"unresolved")<<"\",\"factors\":[";for(size_t i=0;i<out.size();++i){if(i)std::cout<<',';std::cout<<"{\"value\":\""<<out[i].n<<"\",\"status\":\""<<(out[i].status==2?"prime":out[i].status==1?"probable_prime":"unresolved_composite")<<"\"}";}std::cout<<"],\"elapsed_us\":"<<std::chrono::duration<double,std::micro>(end-start).count()<<",\"rho_steps\":"<<s.steps<<",\"multiprecision_chunk_minors\":"<<s.minors<<",\"multiprecision_chunk_hits\":"<<s.hits<<",\"sieve_positions\":"<<qs_stats.positions<<",\"relations\":"<<qs_stats.relations;
 #ifdef CAFA_CORE_II
@@ -152,6 +171,9 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
 #endif
  #ifdef CAFA_CORE_III_MATH
  std::cout<<",\"core3_math\":{\"family_trials\":"<<c3::family_trials<<",\"families\":"<<c3::families<<",\"family_options\":"<<c3::family_options<<",\"mean_family_score\":"<<(c3::families?c3::family_score_sum/c3::families:0.)<<",\"two_powers\":"<<(c3::two_powers?"true":"false")<<",\"filter_probes\":"<<c3::filter_probes<<",\"early_probe_hits\":"<<c3::early_probe_hits<<",\"fast_cofactor\":"<<(c3::fast_cofactor?"true":"false")<<",\"dlp_effort\":"<<c3::dlp_effort<<",\"pilot_bound_override\":"<<c3::pilot_bound_override<<",\"adaptive_pilot\":"<<(c3::adaptive_pilot?"true":"false")<<",\"candidates\":"<<qs_stats.candidates<<",\"dlp_edges\":"<<qs_stats.dlp_edges<<",\"dlp_cycles\":"<<qs_stats.dlp_cycles<<",\"dlp_splits\":"<<qs_stats.dlp_splits<<'}';
+#endif
+ #ifdef CAFA_CORE_III_LP
+ std::cout<<",\"core3_lp\":{\"triple_enabled\":"<<(c3::triple_large_prime?"true":"false")<<",\"triple_span\":"<<c3::triple_span<<",\"triple_accepted\":"<<c3::triple_seen<<",\"lp_stored\":"<<c3::lp_stored<<",\"lp_dependencies\":"<<c3::lp_dependencies<<",\"lp_dropped\":"<<c3::lp_dropped<<",\"lp_reductions\":"<<c3::lp_reductions<<'}';
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;

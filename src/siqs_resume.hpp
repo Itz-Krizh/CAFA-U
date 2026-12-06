@@ -16,6 +16,9 @@
 #include "c3_periodic.hpp"
 #ifdef CAFA_CORE_III_MATH
 #include "c3_math.hpp"
+#ifdef CAFA_CORE_III_LP
+#include "c3_large_prime.hpp"
+#endif
 #endif
 #endif
 #endif
@@ -178,6 +181,16 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  #ifdef CAFA_CORE_III_FAST
  tolerance+=float(c3::score_bias_quarters)*0.25f;
 #endif
+#ifdef CAFA_CORE_III_LP
+ const bool triple_active=math_size&&c3::triple_large_prime&&bound>=32768;
+ const U triple_upper=U(bound)*c3::triple_span;
+ const W triple_min_w=W(bound)*bound*bound;
+ const U triple_min=triple_min_w>UINT64_MAX?UINT64_MAX:U(triple_min_w);
+ const U triple_cap=U(std::min<W>(triple_min_w*c3::triple_span,UINT64_MAX));
+ const U cofactor_cap=triple_active?std::max(maxco,triple_cap):maxco;
+ if(triple_active)tolerance+=float(std::log(double(cofactor_cap)/double(maxco)));
+ c3::LPBasis<QRel> lp_basis(c3::lp_width_cap);
+#endif
  double target=sq.get_d()*sqrt(2.)/M;int k=std::clamp(int(std::ceil(std::log(target)/std::log(8000.))),2,12);double ideal=pow(target,1./k);std::vector<unsigned> pool;for(unsigned i=1;i<F;++i)if(fb[i].r1!=0&&fb[i].p>=ideal*.50&&fb[i].p<=ideal*2.)pool.push_back(i);if(pool.size()<unsigned(k))return 0;
  std::mt19937_64 rng(n.get_ui()^0x97f84b23ULL);std::set<std::vector<unsigned>> used;uint64_t done=0;
  const unsigned block=2*M;maxpos=maxpos/block*block;
@@ -207,7 +220,31 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 #endif
  RelationJournal journal(std::getenv("CAFA_CHECKPOINT"),config.str(),original);
  struct Job {Z A,B,C;std::vector<unsigned> ids,r1,r2;unsigned len;uint64_t seq;};
- struct Event {U p=0,q=0;uint64_t splits=0;QRel rel;};
+ struct Event {U p=0,q=0;uint64_t splits=0;QRel rel;
+#ifdef CAFA_CORE_III_LP
+ U third=0;
+#endif
+ };
+ auto merge_event=[&](Event& e)->Z{
+  if(e.p==0)return submit(std::move(e.rel));
+  if(e.p!=1)++s.dlp_edges;
+#ifdef CAFA_CORE_III_LP
+  if(triple_active){
+   std::vector<uint64_t> primes{e.p,e.q};if(e.third){primes.push_back(e.third);++c3::triple_seen;}
+   auto cancel=[&](QRel& rel,uint64_t p){rel.extra=rel.extra*static_cast<unsigned long>(p)%n;};
+   auto combine=[&](QRel& rel,const QRel& rhs){
+    if(rel.exp.size()+rhs.exp.size()>4096)return false;
+    rel.x=rel.x*rhs.x%n;rel.extra=rel.extra*rhs.extra%n;rel.parity^=rhs.parity;
+    rel.exp.insert(rel.exp.end(),rhs.exp.begin(),rhs.exp.end());++c3::lp_reductions;return true;
+   };
+   auto status=lp_basis.reduce(std::move(primes),e.rel,cancel,combine);
+   if(status==c3::LPStatus::dependency){++c3::lp_dependencies;++s.pairs;return submit(std::move(e.rel));}
+   if(status==c3::LPStatus::stored)++c3::lp_stored;else ++c3::lp_dropped;
+   return 0;
+  }
+#endif
+  return forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);
+ };
  struct Result {uint64_t candidates=0,tail_splits=0;std::vector<Event> events;
 #ifdef CAFA_CORE_III
  c3::Times times{};
@@ -354,8 +391,24 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  #ifdef CAFA_CORE_III
  divide_timer.stop();c3::Timer classify_timer(result.times,c3::classify);
 #endif
- struct Cofactor {U p=0,q=0;bool split=false;};
- auto classify=[&](U z){Cofactor out;if(z<=1||z>maxco)return out;
+ struct Cofactor {U p=0,q=0;bool split=false;
+#ifdef CAFA_CORE_III_LP
+ U third=0;
+#endif
+ };
+ auto classify=[&](U z){Cofactor out;
+#ifdef CAFA_CORE_III_LP
+ if(triple_active&&z>maxco){
+  if(z<=triple_min||z>triple_cap||::prime<true>(z))return out;
+  out.split=true;
+  auto factors=c3::triple_split(z,bound,triple_upper,
+   [&](U v){return dlp_split(v,c3::dlp_effort);},
+   [&](U v){return v<=U(bound)*bound||::prime<true>(v);});
+  if(factors[0]){out.p=factors[0];out.q=factors[1];out.third=factors[2];}
+  return out;
+ }
+#endif
+ if(z<=1||z>maxco)return out;
 #ifdef CAFA_CORE_III_MATH
  // All factors <= bound have been divided out exactly. In the default
  // parameter range lpmax < bound^2: the gap (lpmax,bound^2] is
@@ -392,10 +445,26 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #if defined(__AVX2__)
  if(co_simd && (i&3)==0){for(unsigned j=0;j<4;++j)zs[j]=i+j<values.size()&&mpz_fits_ulong_p(values[i+j].get_mpz_t())?values[i+j].get_ui():0;
   const __m256i sign=_mm256_set1_epi64x(INT64_MIN), a=_mm256_xor_si256(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(zs)),sign);
-  const __m256i hi=_mm256_xor_si256(_mm256_set1_epi64x(static_cast<long long>(maxco)),sign),lo=_mm256_xor_si256(_mm256_set1_epi64x(1),sign);
+  const __m256i hi=_mm256_xor_si256(_mm256_set1_epi64x(static_cast<long long>(
+#ifdef CAFA_CORE_III_LP
+ cofactor_cap
+#else
+ maxco
+#endif
+ )),sign),lo=_mm256_xor_si256(_mm256_set1_epi64x(1),sign);
   mask=unsigned(_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_andnot_si256(_mm256_cmpgt_epi64(a,hi),_mm256_cmpgt_epi64(a,lo)))));}
 #endif
- if(v==1){result.events.push_back({0,0,splits,std::move(cand[i])});splits=0;}else{Cofactor c;if(co_simd){if(mask&(1u<<(i&3)))c=classify(zs[i&3]);}else if(v>1&&v<=maxco)c=classify(v.get_ui());splits+=c.split;if(c.p){result.events.push_back({c.p,c.q,splits,std::move(cand[i])});splits=0;}}}
+ if(v==1){result.events.push_back({0,0,splits,std::move(cand[i])});splits=0;}else{Cofactor c;if(co_simd){if(mask&(1u<<(i&3)))c=classify(zs[i&3]);}else if(v>1&&v<=
+#ifdef CAFA_CORE_III_LP
+ cofactor_cap
+#else
+ maxco
+#endif
+ )c=classify(v.get_ui());splits+=c.split;if(c.p){result.events.push_back({c.p,c.q,splits,std::move(cand[i])});
+#ifdef CAFA_CORE_III_LP
+ result.events.back().third=c.third;
+#endif
+ splits=0;}}}
  result.tail_splits=splits;
 #ifdef CAFA_CORE_III
  classify_timer.stop();
@@ -440,7 +509,7 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  count_batch=true;
 #endif
  if(count_batch)for(const auto&j:jobs)s.positions+=j.len;
- for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!count_batch)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
+ for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!count_batch)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g=merge_event(e);if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
  #ifdef CAFA_CORE_III_FAST
  // Main thread generates polynomial jobs and merges ordered results.
  // Persistent collectors continue running during both serial stages.
@@ -459,7 +528,7 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
   if(discard){++c3::discarded_jobs;return 0;}
   c3::Timer merge_timer(c3::totals,c3::merge);
   merged_positions+=len;s.candidates+=r.candidates;
-  for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}
+  for(auto&e:r.events){s.dlp_splits+=e.splits;Z g=merge_event(e);if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}
   s.dlp_splits+=r.tail_splits;if(monitor&&monitor->observe(merged_positions,rels.size()))limit=true;
   return 0;
  };
