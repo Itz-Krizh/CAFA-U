@@ -2,6 +2,7 @@
 #include <immintrin.h>
 #endif
 #include "sparse_matrix.hpp"
+#include "siqs_yield.hpp"
 #ifdef CAFA_CORE_II
 #include <immintrin.h>
 // Conservative candidate screening: use the same exponent bound as the scalar path.
@@ -23,7 +24,7 @@ __attribute__((target("avx2"))) static std::vector<unsigned> c2_screen_avx2(cons
 }
 static unsigned c2_inverse(unsigned a,unsigned p){int64_t r=p,nr=a,t=0,nt=1;while(nr){int64_t q=r/nr,rr=r-q*nr,tt=t-q*nt;r=nr;nr=rr;t=nt;nt=tt;}if(r!=1)throw std::runtime_error("SIQS inverse requires coprime operands");t%=int64_t(p);if(t<0)t+=p;return unsigned(t);}
 #endif
-Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool partial,bool double_lp=false){
+Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool partial,bool double_lp=false,SIQSYieldMonitor* monitor=nullptr){
  #ifdef CAFA_CORE_II
  const bool enhanced=width(original)>144;
 #else
@@ -50,6 +51,7 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  double target=sq.get_d()*sqrt(2.)/M;int k=std::clamp(int(std::ceil(std::log(target)/std::log(8000.))),2,12);double ideal=pow(target,1./k);std::vector<unsigned> pool;for(unsigned i=1;i<F;++i)if(fb[i].r1!=0&&fb[i].p>=ideal*.50&&fb[i].p<=ideal*2.)pool.push_back(i);if(pool.size()<unsigned(k))return 0;
  std::mt19937_64 rng(n.get_ui()^0x97f84b23ULL);std::set<std::vector<unsigned>> used;uint64_t done=0;
  const unsigned block=2*M;maxpos=maxpos/block*block;
+ if(monitor)monitor->begin(F,maxpos);
  const unsigned bucket_size=setting("CAFA_BUCKET",0); if(bucket_size && (bucket_size<1024 || bucket_size>65536 || (bucket_size&(bucket_size-1))))throw std::invalid_argument("bucket size must be power of two 1024..65536");
  const unsigned accum=setting("CAFA_ACCUM",0); if(accum>3)throw std::invalid_argument("CAFA_ACCUM 0..3");
  std::vector<unsigned> mmod(F);for(unsigned j=0;j<F;++j)mmod[j]=M%fb[j].p;
@@ -137,7 +139,8 @@ std::vector<float> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  #pragma omp parallel for schedule(dynamic,1) num_threads(workers) if(workers>1)
  for(int i=0;i<int(jobs.size());++i){try{auto&j=jobs[i];std::string data;if(journal.load(j.seq,data)){results[i]=decode(j,data);replay[i]=1;}else{results[i]=collect(j);if(journal.active())journal.save(j.seq,encode(j,results[i]));}}catch(...){errors[i]=std::current_exception();}}
  for(auto&e:errors)if(e)std::rethrow_exception(e);
- for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();return 0;};
+ if(monitor)for(const auto&j:jobs)s.positions+=j.len;
+ for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!monitor)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
  while(done<maxpos){std::vector<unsigned> ids;Z A;bool found=false;for(int retry=0;retry<3000;++retry){ids.clear();while(ids.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(ids.begin(),ids.end(),j)==ids.end())ids.push_back(j);}std::sort(ids.begin(),ids.end());A=1;for(auto j:ids)A*=fb[j].p;if(A.get_d()<target*.55||A.get_d()>target*1.8||!used.insert(ids).second)continue;found=true;break;}if(!found){return flush();}
  std::vector<Z> terms;Z B=0;for(auto j:ids){unsigned p=fb[j].p;Z a=A/p;unsigned gamma=uint64_t(fb[j].r1)*spow(smod(a,p),p-2,p)%p;terms.push_back(a*gamma);B+=terms.back();}
  std::vector<unsigned> inv(F),r1(F),r2(F);std::vector<std::vector<unsigned>> shift(k,std::vector<unsigned>(F));for(unsigned j=0;j<F;++j){unsigned p=fb[j].p,am=smod(A,p);if(!am)continue;
