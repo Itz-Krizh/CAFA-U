@@ -2,6 +2,14 @@
 #include <immintrin.h>
 #endif
 #include "sparse_matrix.hpp"
+// Extended Euclid avoids repeated modular exponentiation for polynomial inverses.
+// All operands are positive and at most the configured factor-base bound.
+static unsigned siqs_inverse(unsigned a,unsigned p){
+ int64_t r=p,nr=a,t=0,nt=1;
+ while(nr){int64_t q=r/nr;int64_t rr=r-q*nr;r=nr;nr=rr;int64_t tt=t-q*nt;t=nt;nt=tt;}
+ if(r!=1)throw std::runtime_error("SIQS inverse requires coprime operands");
+ t%=int64_t(p);if(t<0)t+=p;return unsigned(t);
+}
 Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool partial,bool double_lp=false){
  const bool enhanced=width(original)>160; unsigned flags=enhanced?setting("CAFA_OPT",1):0;
  const bool sparse=enhanced && (flags&32);
@@ -91,8 +99,8 @@ std::vector<float> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  for(auto&e:errors)if(e)std::rethrow_exception(e);
  for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();return 0;};
  while(done<maxpos){std::vector<unsigned> ids;Z A;bool found=false;for(int retry=0;retry<3000;++retry){ids.clear();while(ids.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(ids.begin(),ids.end(),j)==ids.end())ids.push_back(j);}std::sort(ids.begin(),ids.end());A=1;for(auto j:ids)A*=fb[j].p;if(A.get_d()<target*.55||A.get_d()>target*1.8||!used.insert(ids).second)continue;found=true;break;}if(!found){return flush();}
- std::vector<Z> terms;Z B=0;for(auto j:ids){unsigned p=fb[j].p;Z a=A/p;unsigned gamma=uint64_t(fb[j].r1)*spow(smod(a,p),p-2,p)%p;terms.push_back(a*gamma);B+=terms.back();}
- std::vector<unsigned> inv(F),r1(F),r2(F);std::vector<std::vector<unsigned>> shift(k,std::vector<unsigned>(F));for(unsigned j=0;j<F;++j){unsigned p=fb[j].p,am=smod(A,p);if(!am)continue;inv[j]=spow(am,p-2,p);unsigned bm=smod(B,p);r1[j]=uint64_t((fb[j].r1+p-bm)%p)*inv[j]%p;r2[j]=uint64_t((fb[j].r2+p-bm)%p)*inv[j]%p;for(int t=0;t<k;++t)shift[t][j]=uint64_t(2*smod(terms[t],p))*inv[j]%p;}
+ std::vector<Z> terms;Z B=0;for(auto j:ids){unsigned p=fb[j].p;Z a=A/p;unsigned gamma=uint64_t(fb[j].r1)*siqs_inverse(smod(a,p),p)%p;terms.push_back(a*gamma);B+=terms.back();}
+ std::vector<unsigned> inv(F),r1(F),r2(F);std::vector<std::vector<unsigned>> shift(k,std::vector<unsigned>(F));for(unsigned j=0;j<F;++j){unsigned p=fb[j].p,am=smod(A,p);if(!am)continue;inv[j]=siqs_inverse(am,p);unsigned bm=smod(B,p);r1[j]=uint64_t((fb[j].r1+p-bm)%p)*inv[j]%p;r2[j]=uint64_t((fb[j].r2+p-bm)%p)*inv[j]%p;for(int t=0;t<k;++t)shift[t][j]=uint64_t(2*smod(terms[t],p))*inv[j]%p;}
  unsigned prev=0;for(unsigned family=0;family<(1u<<(k-1))&&done<maxpos;++family){unsigned gray=family^(family>>1);if(family){unsigned bit=__builtin_ctz(gray^prev);bool minus=gray&(1u<<bit);if(minus)B-=2*terms[bit];else B+=2*terms[bit];for(unsigned j=0;j<F;++j)if(inv[j]){unsigned p=fb[j].p,d=shift[bit][j];if(accum){if(!minus&&d)d=p-d;unsigned a=r1[j]+d,b=r2[j]+d;r1[j]=a>=p?a-p:a;r2[j]=b>=p?b-p:b;}else{if(!minus)d=(p-d)%p;r1[j]=(r1[j]+d)%p;r2[j]=(r2[j]+d)%p;}}}prev=gray;
  if(flags&2){Z t;mpz_fdiv_q(t.get_mpz_t(),B.get_mpz_t(),A.get_mpz_t());B-=t*A;for(unsigned j=0;j<F;++j)if(inv[j]){unsigned p=fb[j].p,d=smod(t,p);r1[j]=(r1[j]+d)%p;r2[j]=(r2[j]+d)%p;}}
  Z numerator=B*B-n;if(numerator%A!=0)throw std::runtime_error("SIQS CRT error");Z C=numerator/A;for(unsigned j:ids){unsigned p=fb[j].p;unsigned b2=(2*smod(B,p))%p;r1[j]=r2[j]=uint64_t((p-smod(C,p))%p)*spow(b2,p-2,p)%p;}
