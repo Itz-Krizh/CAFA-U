@@ -6,17 +6,22 @@ struct ControllerEvent {
  unsigned bits, factor_base;
  uint64_t budget, positions, elapsed_us;
  bool hit;
+ uint64_t relations=0,projected_positions=0;
+ unsigned factor_base_size=0,progress_samples=0;
+ const char* stop_reason="";
 };
 static bool controller_auto=false, controller_explicit_bound=false, controller_explicit_positions=false;
 static std::vector<ControllerEvent> controller_events;
 static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  const unsigned bits=width(v);
  auto attempt=[&](const char* engine,uint64_t work,unsigned base,auto fn)->Z{
-  const uint64_t before=qs_stats.positions;
+  const uint64_t before=qs_stats.positions, before_relations=qs_stats.relations;
   const auto start=std::chrono::steady_clock::now();
   Z d=fn();const bool hit=proper(d,v)&&v%d==0;
   controller_events.push_back({engine,bits,base,work,qs_stats.positions-before,
    uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count()),hit});
+  controller_events.back().relations=qs_stats.relations-before_relations;
+  controller_events.back().stop_reason=hit?"factor_found":"no_factor";
   return hit?d:Z(0);
  };
  // Rho budget is cumulative per input; avoid restarting the same trajectory.
@@ -39,12 +44,26 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  uint64_t cap=bits<=100?4194304:bits<=116?8388608:bits<=132?16777216:bits<=148?33554432:bits<=160?100663296:bits<=196?805306368:remaining;
  unsigned fallback=controller_explicit_bound?qs_bound:std::min(qs_bound,bits<=196?250000u:1000000u);
  first=controller_explicit_bound?qs_bound:std::min(first,fallback);
- auto sieve=[&](unsigned base,uint64_t work)->Z{
+ auto sieve=[&](unsigned base,uint64_t work,SIQSYieldMonitor* monitor=nullptr)->Z{
   if(!work||bits>256||!base)return 0;
   const uint64_t before=qs_stats.positions;
-  Z d=attempt("siqs",work,base,[&]{return sieve_dispatch(v,work,base,qs_stats,true);});
+  Z d=attempt("siqs",work,base,[&]{return monitor?siqs_resumable(v,work,base,qs_stats,true,true,monitor):sieve_dispatch(v,work,base,qs_stats,true);});
+  if(monitor){auto& e=controller_events.back();e.factor_base_size=monitor->factor_base_size;e.progress_samples=monitor->samples;e.projected_positions=monitor->projected;if(monitor->stopped)e.stop_reason="projected_budget_exhaustion";}
   remaining-=std::min(remaining,qs_stats.positions-before);return d;
  };
+ // Experimental near-224-bit policy: preserve a full original fallback allowance.
+ // Explicit factor bases disable the pilot; explicit position caps are never raised.
+ if(bits>=208&&bits<=224&&!controller_explicit_bound){
+  constexpr uint64_t reserve=4500000000ULL;
+  if(!controller_explicit_positions)remaining=2*reserve;
+  if(remaining>=reserve+1500000000ULL){
+   SIQSYieldMonitor monitor;
+   const uint64_t pilot=std::min(reserve,remaining-reserve);
+   if(Z d=sieve(350000,pilot,&monitor);proper(d,v))return d;
+   if(Z d=sieve(fallback,std::min(remaining,reserve));proper(d,v))return d;
+   return 0;
+  }
+ }
  if(remaining&&bits<=256){if(Z d=sieve(first,first==fallback?remaining:std::min(remaining,cap));proper(d,v))return d;}
  // Continue with other curves rather than repeating the same first curves.
  if(Z d=ecm(16-early_curves,early_curves);proper(d,v))return d;
