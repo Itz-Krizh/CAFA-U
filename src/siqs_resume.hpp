@@ -3,7 +3,12 @@
 #endif
 #include "sparse_matrix.hpp"
 Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool partial,bool double_lp=false){
- const bool enhanced=width(original)>160; unsigned flags=enhanced?setting("CAFA_OPT",1):0;
+ #ifdef CAFA_CORE_II
+ const bool enhanced=width(original)>144;
+#else
+ const bool enhanced=width(original)>160;
+#endif
+ unsigned flags=enhanced?setting("CAFA_OPT",1):0;
  const bool sparse=enhanced && (flags&32);
  if(!enhanced || !double_lp || !partial || (flags&~43u))throw std::invalid_argument("resumable collector requires >160 bits, double LP and partial relations, no CAFA_OPT bits 4/16");
  unsigned multiplier=(flags&1)?choose_multiplier(original):1; Z n=original*multiplier;
