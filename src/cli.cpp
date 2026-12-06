@@ -15,13 +15,13 @@ int main(int argc,char** argv){try{
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
 #ifdef CAFA_CORE_II
- "CAFA-U Core II experimental 0.4 (adaptive SIQS)\n"
+ "CAFA-U Core II experimental 0.5 (balanced SIQS pilot)\n"
 #else
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
 #ifdef CAFA_CORE_II
- "CAFA-U Core II experimental 0.4; default profile: auto\nUsage: cafa-c2 [--profile auto|standard|balanced|extended]"
+ "CAFA-U Core II experimental 0.5; default profile: auto\nUsage: cafa-c2 [--profile auto|standard|balanced|extended]"
 #else
  "CAFA-U 0.9.0-rc1\nUsage: cafa [--profile standard|balanced|extended]"
 #endif
