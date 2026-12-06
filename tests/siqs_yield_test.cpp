@@ -7,6 +7,11 @@ int main(){
  assert(!slow.observe(1500000000,1500));
  assert(slow.observe(2000000000,2000));
  assert(slow.stopped&&slow.samples==3&&slow.projected>slow.cap);
+ SIQSYieldMonitor advisory;advisory.allow_early_stop=false;advisory.begin(15000,4500000000ULL);
+ assert(!advisory.observe(1000000000,1000));
+ assert(!advisory.observe(1500000000,1500));
+ assert(!advisory.observe(2000000000,2000));
+ assert(!advisory.stopped&&advisory.strikes>=2&&advisory.projected>advisory.cap);
  SIQSYieldMonitor improving;improving.begin(15000,4500000000ULL);
  assert(!improving.observe(1000000000,100));
  assert(!improving.observe(1500000000,150));
