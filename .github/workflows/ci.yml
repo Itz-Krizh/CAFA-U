@@ -12,3 +12,5 @@ jobs:
       - run: /usr/bin/python3 tests/verify.py build/cafa --quick
       - run: /usr/bin/python3 tests/verify.py build/cafa-c2 --quick
       - run: /usr/bin/python3 tests/controller_test.py build/cafa-c2
+      - run: /usr/bin/python3 tests/verify.py build/cafa-c3-next --quick
+      - run: /usr/bin/python3 benchmarks/core3_next_compare.py --quick --runs 1 --threads 4
