@@ -1,0 +1,13 @@
+{'test': 'universal64-standard', 'count': 14374, 'complete': 14374, 'internal_ms': 149.782624, 'wall_ms': 267.141760999948}
+{'test': 'universal64-balanced', 'count': 14374, 'complete': 14374, 'internal_ms': 147.20211799999998, 'wall_ms': 249.14720700144244}
+{'test': 'universal64-extended', 'count': 14374, 'complete': 14374, 'internal_ms': 143.51143, 'wall_ms': 222.0828290010104}
+{'test': 'structured-standard', 'count': 120, 'complete': 120, 'internal_ms': 245.80057399999998, 'wall_ms': 251.17405200035137}
+{'test': 'structured-balanced', 'count': 120, 'complete': 120, 'internal_ms': 239.397924, 'wall_ms': 245.0883520014031}
+{'test': 'structured-extended', 'count': 120, 'complete': 120, 'internal_ms': 230.727576, 'wall_ms': 235.91446899990842}
+{'test': 'fresh-native-and-boundaries', 'count': 11125, 'complete': 11125, 'internal_ms': 25.305312, 'wall_ms': 74.09441999880073}
+PASS: invalid input/options, unresolved exit codes, environment isolation
+{'test': 'heldout-standard', 'count': 13, 'complete': 13, 'internal_ms': 8008.815726, 'wall_ms': 8014.452723999057}
+{'test': 'heldout-balanced', 'count': 13, 'complete': 13, 'internal_ms': 3119.6097680000003, 'wall_ms': 3126.3665890000993}
+{'test': 'fresh_cautious-standard', 'count': 8, 'complete': 8, 'internal_ms': 4645.651451999999, 'wall_ms': 4653.216836000865}
+{'test': 'fresh_cautious-balanced', 'count': 8, 'complete': 8, 'internal_ms': 2430.7220070000003, 'wall_ms': 2436.3250719998177}
+PASS all

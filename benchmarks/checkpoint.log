@@ -1,0 +1,5 @@
+{"workers": 4, "positions": 134217728, "elapsed_us": 1064500.0, "status": "unresolved", "relations": 1886, "diagnostics": "checkpoint replayed_positions=0 generated_positions=134217728"}
+{"workers": 4, "positions": 469762048, "elapsed_us": 2405680.0, "status": "complete_probable", "relations": 10605, "diagnostics": "checkpoint replayed_positions=134217728 generated_positions=268435456"}
+{"workers": 1, "positions": 469762048, "elapsed_us": 8132750.0, "status": "complete_probable", "relations": 10605, "diagnostics": ""}
+{"workers": 4, "positions": 469762048, "elapsed_us": 847189, "status": "complete_probable", "relations": 10605, "diagnostics": "checkpoint replayed_positions=402653184 generated_positions=0"}
+PASS replay, serial/parallel equivalence, mismatch and corruption rejection
