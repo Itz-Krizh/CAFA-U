@@ -59,7 +59,9 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   if(remaining>=reserve+1500000000ULL){
    SIQSYieldMonitor monitor;
    const uint64_t pilot=std::min(reserve,remaining-reserve);
-   if(Z d=sieve(350000,pilot,&monitor);proper(d,v))return d;
+   // At exact 224 bits, prefer a middle bound to reduce pilot failures.
+   const unsigned pilot_bound=bits==224?500000:350000;
+   if(Z d=sieve(pilot_bound,pilot,&monitor);proper(d,v))return d;
    if(Z d=sieve(fallback,std::min(remaining,reserve));proper(d,v))return d;
    return 0;
   }
