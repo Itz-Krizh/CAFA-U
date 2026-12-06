@@ -14,18 +14,25 @@ int main(int argc,char** argv){try{
  ,checkpoint;std::vector<std::string> inputs;uint64_t rho=100000,pos=UINT64_MAX;unsigned bound=0,threads=0;bool require=false;
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
-#ifdef CAFA_CORE_II
+#if defined(CAFA_CORE_III)
+ "CAFA-U Core III experimental 0.1 (profiling and verification)\n"
+#elif defined(CAFA_CORE_II)
  "CAFA-U Core II experimental 0.5 (balanced SIQS pilot)\n"
 #else
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
-#ifdef CAFA_CORE_II
+#if defined(CAFA_CORE_III)
+ "CAFA-U Core III experimental 0.1; default profile: auto\nUsage: cafa-c3 [--siqs-profile] [--profile auto|standard|balanced|extended]"
+#elif defined(CAFA_CORE_II)
  "CAFA-U Core II experimental 0.5; default profile: auto\nUsage: cafa-c2 [--profile auto|standard|balanced|extended]"
 #else
  "CAFA-U 0.9.0-rc1\nUsage: cafa [--profile standard|balanced|extended]"
 #endif
  " [--threads N] [--rho-steps N] [--sieve-positions N] [--factor-base N] [--checkpoint DIR] [--require-complete] [N ...]\nNo N: read decimal integers from stdin. JSON Lines output. Input: 2 to 4096 bits (minimum integer 2).\nExit: 0 valid results; 1 engine error; 2 invalid input/options; 3 unresolved if --require-complete.\n";return 0;}
+ #ifdef CAFA_CORE_III
+ if(a=="--siqs-profile"){c3::profile=true;continue;}
+#endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
  #ifdef CAFA_CORE_II
  controller_auto=profile=="auto";
@@ -53,11 +60,17 @@ if(!checkpoint.empty())setting_set("CAFA_CHECKPOINT",checkpoint);
 #ifdef CAFA_CORE_II
  controller_events.clear();
 #endif
+#ifdef CAFA_CORE_III
+ c3::reset();
+#endif
 auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);auto end=std::chrono::steady_clock::now();bool complete=std::all_of(out.begin(),out.end(),[](const Piece&p){return p.status>0;});bool proven=complete&&std::all_of(out.begin(),out.end(),[](const Piece&p){return p.status==2;});all&=complete;
  std::cout<<"{\"n\":\""<<n<<"\",\"status\":\""<<(proven?"complete_proven":complete?"complete_probable":"unresolved")<<"\",\"factors\":[";for(size_t i=0;i<out.size();++i){if(i)std::cout<<',';std::cout<<"{\"value\":\""<<out[i].n<<"\",\"status\":\""<<(out[i].status==2?"prime":out[i].status==1?"probable_prime":"unresolved_composite")<<"\"}";}std::cout<<"],\"elapsed_us\":"<<std::chrono::duration<double,std::micro>(end-start).count()<<",\"rho_steps\":"<<s.steps<<",\"multiprecision_chunk_minors\":"<<s.minors<<",\"multiprecision_chunk_hits\":"<<s.hits<<",\"sieve_positions\":"<<qs_stats.positions<<",\"relations\":"<<qs_stats.relations;
 #ifdef CAFA_CORE_II
  if(controller_auto){std::cout<<",\"controller\":{\"mode\":\"auto\",\"native_calls\":"<<s.native<<",\"fermat_hits\":"<<s.fermat<<",\"pm1_hits\":"<<s.pm1<<",\"ecm_curves\":"<<s.curves<<",\"ecm_hits\":"<<s.ecm<<",\"attempts\":[";
  for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"relations\":"<<e.relations<<",\"factor_base_size\":"<<e.factor_base_size<<",\"projected_positions\":"<<e.projected_positions<<",\"progress_samples\":"<<e.progress_samples<<",\"stop_reason\":\""<<e.stop_reason<<"\",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
+#endif
+ #ifdef CAFA_CORE_III
+ if(c3::profile)c3::write(std::cout);
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;
