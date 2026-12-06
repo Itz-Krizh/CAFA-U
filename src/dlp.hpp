@@ -1,11 +1,11 @@
 // Bounded cofactor splitting and spanning-forest cycle recovery.
 // All residual factors must be verified; missed splits are discarded.
-static U dlp_split(U n){
+static U dlp_split(U n,unsigned effort=256){
  U r=root(n);if(W(r)*r==n)return r;
  if(!(n&1))return 2;
  Mod<true,true> m(n);U seed=n;
  for(int attempt=0;attempt<2;++attempt){U y=m.enc(1+rng(seed)%(n-1)),c=m.enc(1+rng(seed)%(n-1));auto step=[&](U x){return add(m.mul(x,x),c,n);};
- for(U len=1;len<=256;len*=2){U x=y;for(U j=0;j<len;++j)y=step(y);for(U j=0;j<len;j+=32){U old=y,q=m.one,k=std::min<U>(32,len-j);for(U i=0;i<k;++i){y=step(y);q=m.mul(q,diff(x,y));}U d=std::gcd(q,n);if(d>1&&d<n)return d;if(d==n){for(U i=0;i<k;++i){old=step(old);d=std::gcd(diff(x,old),n);if(d>1&&d<n)return d;}goto next;}}}next:;}
+ for(U len=1;len<=effort;len*=2){U x=y;for(U j=0;j<len;++j)y=step(y);for(U j=0;j<len;j+=32){U old=y,q=m.one,k=std::min<U>(32,len-j);for(U i=0;i<k;++i){y=step(y);q=m.mul(q,diff(x,y));}U d=std::gcd(q,n);if(d>1&&d<n)return d;if(d==n){for(U i=0;i<k;++i){old=step(old);d=std::gcd(diff(x,old),n);if(d>1&&d<n)return d;}goto next;}}}next:;}
  return 0;
 }
 struct LPForest {

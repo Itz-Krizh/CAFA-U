@@ -14,6 +14,9 @@
 #include "c3_pipeline.hpp"
 #ifdef CAFA_CORE_III_PERIODIC
 #include "c3_periodic.hpp"
+#ifdef CAFA_CORE_III_MATH
+#include "c3_math.hpp"
+#endif
 #endif
 #endif
 #ifdef CAFA_HAVE_BLANCZOS
@@ -56,6 +59,10 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  const bool enhanced=width(original)>160;
 #endif
  unsigned flags=enhanced?setting("CAFA_OPT",1):0;
+#ifdef CAFA_CORE_III_MATH
+ const bool math_size=width(original)>=192;
+ if(math_size&&c3::two_powers)flags|=8u;
+#endif
  const bool sparse=enhanced && (flags&32);
  if(!enhanced || !double_lp || !partial || (flags&~43u))throw std::invalid_argument("resumable collector requires >160 bits, double LP and partial relations, no CAFA_OPT bits 4/16");
  unsigned multiplier=(flags&1)?choose_multiplier(original):1; Z n=original*multiplier;
@@ -78,8 +85,13 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 #ifdef CAFA_CORE_III_FAST
  std::vector<unsigned char> seen_row(F+1);unsigned active_rows=0;
 #endif
- auto run_lanczos=[&]()->Z{
-  ++c3::lanczos_calls;auto start=std::chrono::steady_clock::now();
+ auto run_lanczos=[&](bool probe=false)->Z{
+#ifdef CAFA_CORE_III_MATH
+  if(probe)++c3::filter_probes;else ++c3::lanczos_calls;
+#else
+  (void)probe;++c3::lanczos_calls;
+#endif
+  auto start=std::chrono::steady_clock::now();
   #ifdef CAFA_CORE_III_FAST
   auto f=c3::contract(F+1,columns,c3::structured);
   c3::filtered_rows=f.rows;c3::filtered_cols=f.groups.size();c3::filtered_nonzeros=f.coords.size()/2;
@@ -97,6 +109,9 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
   std::vector<unsigned> live_map,reverse_map(f.groups.size());
   for(unsigned j=0;j<f.groups.size();++j)if(nonzero[j]){reverse_map[j]=live_map.size();live_map.push_back(j);}
   if(f.rows&&live_map.size()>=uint64_t(f.rows)+64){
+#ifdef CAFA_CORE_III_MATH
+   if(probe)++c3::lanczos_calls;
+#endif
    for(size_t j=1;j<f.coords.size();j+=2)f.coords[j]=reverse_map[f.coords[j]];
    std::vector<uint64_t> compact(live_map.size());
    count=c3::solve_external(f.coords,f.rows,compact,c3::lanczos_threads?c3::lanczos_threads:setting("CAFA_COLLECT_THREADS",1));
@@ -139,6 +154,14 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 #endif
    columns.push_back(std::move(col));
    if(v==0){Z g=recover(dep);if(proper(g,original))return g;}
+   #ifdef CAFA_CORE_III_MATH
+   // Probe the actual singleton/degree-two filtered core before the
+   // conservative active-row target. An unsuccessful probe is NOT a
+   // reason to switch to Gaussian or to stop collecting.
+   if(math_size&&c3::filter_probe&&c3::early_lanczos&&rels.size()>=uint64_t(F)*85/100&&rels.size()%512==0&&rels.size()<uint64_t(active_rows)+64){
+    Z g=run_lanczos(true);if(proper(g,original)){++c3::early_probe_hits;return g;}
+   }
+#endif
    if(rels.size()>=uint64_t(
 #ifdef CAFA_CORE_III_FAST
       c3::early_lanczos?active_rows:F+1
@@ -177,6 +200,9 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  config<<" c3-next "<<c3::integer_sieve;
 #ifdef CAFA_CORE_III_FAST
  config<<" fast "<<c3::scale<<' '<<c3::score_bias_quarters;
+#ifdef CAFA_CORE_III_MATH
+ config<<" math "<<c3::family_trials<<' '<<c3::dlp_effort<<' '<<c3::fast_cofactor;
+#endif
 #endif
 #endif
  RelationJournal journal(std::getenv("CAFA_CHECKPOINT"),config.str(),original);
@@ -329,7 +355,31 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  divide_timer.stop();c3::Timer classify_timer(result.times,c3::classify);
 #endif
  struct Cofactor {U p=0,q=0;bool split=false;};
- auto classify=[&](U z){Cofactor out;if(z<=1||z>maxco)return out;bool isprime=z<=U(bound)*bound || ::prime<true>(z);if(z<=lpmax&&isprime){out.p=1;out.q=z;}else if(z>U(bound)*bound&&!isprime){out.split=true;U p=dlp_split(z);if(p>bound&&p<=dblmax&&z%p==0){U q=z/p;if(q>bound&&q<=dblmax&&::prime<true>(p)&&::prime<true>(q)){out.p=p;out.q=q;}}}return out;};
+ auto classify=[&](U z){Cofactor out;if(z<=1||z>maxco)return out;
+#ifdef CAFA_CORE_III_MATH
+ // All factors <= bound have been divided out exactly. In the default
+ // parameter range lpmax < bound^2: the gap (lpmax,bound^2] is
+ // impossible for an admissible single or double-large-prime relation.
+ if(math_size&&c3::fast_cofactor){
+  U b2=U(bound)*bound;
+  if(z<=b2){if(z>bound&&z<=lpmax){out.p=1;out.q=z;}return out;}
+  if(z>maxco||::prime<true>(z))return out;
+  out.split=true;U p=dlp_split(z,c3::dlp_effort);
+  if(p>bound&&p<=dblmax&&z%p==0){U q=z/p;if(q>bound&&q<=dblmax){
+   // Under the exact division invariant, a divisor of z in
+   // (bound,bound^2] is prime. For larger user-selected bounds retain
+   // the deterministic primality test. Every resulting dependency
+   // is independently checked by square congruence and exact gcd.
+   if((p<=b2||::prime<true>(p))&&(q<=b2||::prime<true>(q))){out.p=p;out.q=q;}
+  }}
+  return out;
+ }
+#endif
+ bool isprime=z<=U(bound)*bound || ::prime<true>(z);if(z<=lpmax&&isprime){out.p=1;out.q=z;}else if(z>U(bound)*bound&&!isprime){out.split=true;U p=dlp_split(z
+#ifdef CAFA_CORE_III_MATH
+ ,c3::dlp_effort
+#endif
+ );if(p>bound&&p<=dblmax&&z%p==0){U q=z/p;if(q>bound&&q<=dblmax&&::prime<true>(p)&&::prime<true>(q)){out.p=p;out.q=q;}}}return out;};
  uint64_t splits=0;
  // Batch exact unsigned cofactor range screening; splitting stays scalar.
  unsigned mask=0; U zs[4]{};
@@ -355,7 +405,11 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #ifdef CAFA_CORE_III_NEXT
  if(c3::integer_sieve){
 #ifdef CAFA_CORE_III_PERIODIC
-  if(c3::bounded_add&&!(flags&8)){
+  if(c3::bounded_add
+#ifndef CAFA_CORE_III_MATH
+     &&!(flags&8)
+#endif
+  ){
    // Bound |Q(x)| uniformly for x in [-M,M). At zero Q is
    // discarded anyway. All other marks correspond to real divisors.
    Z limit=abs(job.A)*M*M+2*abs(job.B)*M+abs(job.C);
@@ -421,7 +475,25 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #ifdef CAFA_CORE_III
  c3::Timer poly_timer(c3::totals,c3::polynomial);
 #endif
- std::vector<unsigned> ids;Z A;bool found=false;for(int retry=0;retry<3000;++retry){ids.clear();while(ids.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(ids.begin(),ids.end(),j)==ids.end())ids.push_back(j);}std::sort(ids.begin(),ids.end());A=1;for(auto j:ids)A*=fb[j].p;if(A.get_d()<target*.55||A.get_d()>target*1.8||!used.insert(ids).second)continue;found=true;break;}if(!found){
+ std::vector<unsigned> ids;Z A;bool found=false;
+#ifdef CAFA_CORE_III_MATH
+ if(math_size&&c3::family_trials>1){
+  double best=INFINITY;unsigned options=0;std::set<std::vector<unsigned>> sampled;
+  for(int retry=0;retry<3000&&options<c3::family_trials;++retry){
+   std::vector<unsigned> cand;while(cand.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(cand.begin(),cand.end(),j)==cand.end())cand.push_back(j);}
+   std::sort(cand.begin(),cand.end());if(used.count(cand)||!sampled.insert(cand).second)continue;
+   Z a=1;for(unsigned j:cand)a*=fb[j].p;double ad=a.get_d();if(ad<target*.55||ad>target*1.8)continue;
+   ++options;double value=c3::family_score(ad*M/sq.get_d());if(value<best){best=value;ids=std::move(cand);A=std::move(a);found=true;}
+  }
+  if(found){used.insert(ids);++c3::families;c3::family_options+=options;c3::family_score_sum+=best;}
+ }else
+#endif
+ {for(int retry=0;retry<3000;++retry){ids.clear();while(ids.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(ids.begin(),ids.end(),j)==ids.end())ids.push_back(j);}std::sort(ids.begin(),ids.end());A=1;for(auto j:ids)A*=fb[j].p;if(A.get_d()<target*.55||A.get_d()>target*1.8||!used.insert(ids).second)continue;found=true;break;}
+#ifdef CAFA_CORE_III_MATH
+ if(found){++c3::families;++c3::family_options;c3::family_score_sum+=c3::family_score(A.get_d()*M/sq.get_d());}
+#endif
+ }
+ if(!found){
 #ifdef CAFA_CORE_III
  poly_timer.stop();
 #endif
