@@ -61,6 +61,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
    const uint64_t pilot=std::min(reserve,remaining-reserve);
    // At exact 224 bits, prefer a middle bound to reduce pilot failures.
    const unsigned pilot_bound=bits==224?500000:350000;
+   monitor.allow_early_stop=pilot_bound==350000;
    if(Z d=sieve(pilot_bound,pilot,&monitor);proper(d,v))return d;
    if(Z d=sieve(fallback,std::min(remaining,reserve));proper(d,v))return d;
    return 0;
