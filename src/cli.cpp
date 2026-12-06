@@ -25,7 +25,7 @@ int main(int argc,char** argv){try{
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
 #if defined(CAFA_CORE_III_NEXT)
- "CAFA-U Core III experimental 0.2; Usage: cafa-c3-next [--siqs-profile] [--float-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
+ "CAFA-U Core III experimental 0.2; Usage: cafa-c3-next [--siqs-profile] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III)
  "CAFA-U Core III experimental 0.1; default profile: auto\nUsage: cafa-c3 [--siqs-profile] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_II)
@@ -38,7 +38,7 @@ int main(int argc,char** argv){try{
  if(a=="--siqs-profile"){c3::profile=true;continue;}
 #endif
 #ifdef CAFA_CORE_III_NEXT
- if(a=="--float-sieve"){c3::integer_sieve=false;continue;}if(a=="--gaussian"){c3::use_lanczos=false;continue;}
+ if(a=="--float-sieve"){c3::integer_sieve=false;continue;}if(a=="--unblocked-sieve"){c3::cache_blocked=false;continue;}if(a=="--gaussian"){c3::use_lanczos=false;continue;}
  if(a=="--batch-multiplier"){c3::batch_multiplier=parse_num(val(),1,8);continue;}
  if(a=="--sieve-half"){c3::half_interval=parse_num(val(),4096,524288);continue;}
  if(a=="--bucket-size"){c3::bucket=parse_num(val(),1024,65536);if(c3::bucket&(c3::bucket-1))throw std::invalid_argument("bucket size must be power of two");continue;}
@@ -95,7 +95,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
 #else
  "false"
 #endif
- <<",\"lanczos_calls\":"<<c3::lanczos_calls<<",\"lanczos_valid\":"<<c3::lanczos_valid<<",\"lanczos_fallbacks\":"<<c3::lanczos_fallbacks<<",\"lanczos_ns\":"<<c3::lanczos_ns<<",\"batch_multiplier\":"<<c3::batch_multiplier<<'}';
+ <<",\"cache_blocked\":"<<((c3::integer_sieve&&c3::cache_blocked)?"true":"false")<<",\"lanczos_calls\":"<<c3::lanczos_calls<<",\"lanczos_valid\":"<<c3::lanczos_valid<<",\"lanczos_fallbacks\":"<<c3::lanczos_fallbacks<<",\"lanczos_ns\":"<<c3::lanczos_ns<<",\"batch_multiplier\":"<<c3::batch_multiplier<<'}';
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;

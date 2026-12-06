@@ -6,7 +6,7 @@
 #include <queue>
 #include <type_traits>
 namespace c3 {
-inline bool integer_sieve=true, use_lanczos=true;
+inline bool integer_sieve=true, use_lanczos=true, cache_blocked=true;
 inline unsigned batch_multiplier=4, half_interval=65536, bucket=16384;
 inline unsigned lanczos_calls=0,lanczos_valid=0,lanczos_fallbacks=0;
 inline uint64_t lanczos_ns=0;

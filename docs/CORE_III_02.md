@@ -4,6 +4,9 @@ Separate executable cafa-c3-next. C3.1 and C2 remain available.
 * Conservative rounded-up 16-bit logarithms (128 units/nat), saturating
   accumulation, scalar and AVX2 screening. More candidates can survive;
   exact division and square-congruence checks are unchanged.
+  Integer scores are accumulated in cache-sized blocks, advancing small-prime
+  roots between blocks and applying the corresponding bucket immediately.
+  Use --unblocked-sieve for an ablation.
 * Bounded larger collector batches (4 jobs per worker by default) reduce
   synchronization frequency. This is not yet a continuous producer-consumer pipeline.
 * Explicit interval, bucket size and batch knobs for parameter experiments.

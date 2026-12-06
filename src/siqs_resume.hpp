@@ -156,10 +156,30 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #endif
  };
  auto add=[&](unsigned j){unsigned p=fb[j].p;Score w=weight_at(j);for(unsigned r:{starts1[j],starts2[j]}){unsigned i=r;if(accum && p<len/4){for(;i+3*p<len;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}}for(;i<len;i+=p)inc(i,w);if(r1[j]==r2[j])break;}};
- if(accum){for(unsigned j=0;j<cut;++j)add(j);}else for(unsigned j=0;j<cut;++j)visit(j,[&](unsigned i){inc(i,weight_at(j));});
- if(use_bucket){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
- for(unsigned j=cut;j<F;++j)visit(j,[&](unsigned i){buckets[i/bucket_size].push_back({i,j});});
- for(const auto& bucket:buckets)for(auto h:bucket)inc(h.pos,weight_at(h.j));}
+ auto fill_buckets=[&](){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
+ for(unsigned j=cut;j<F;++j)visit(j,[&](unsigned i){buckets[i/bucket_size].push_back({i,j});});};
+ bool blocked=false;
+#ifdef CAFA_CORE_III_NEXT
+ if constexpr(std::is_same_v<Score,uint16_t>){
+  if(c3::cache_blocked&&use_bucket){
+   blocked=true;fill_buckets();
+   std::vector<unsigned> next1(starts1.begin(),starts1.begin()+cut),next2(starts2.begin(),starts2.begin()+cut);
+   for(unsigned lo=0,bid=0;lo<len;lo+=bucket_size,++bid){
+    unsigned hi=std::min(len,lo+bucket_size);
+    for(unsigned j=0;j<cut;++j){
+     unsigned p=fb[j].p;Score w=weight_at(j);
+     auto advance=[&](unsigned& start){unsigned i=start;for(;i+3*p<hi;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}for(;i<hi;i+=p)inc(i,w);start=i;};
+     advance(next1[j]);if(r1[j]!=r2[j])advance(next2[j]);
+    }
+    for(auto h:buckets[bid])inc(h.pos,weight_at(h.j));
+   }
+  }
+ }
+#endif
+ if(!blocked){
+  if(accum){for(unsigned j=0;j<cut;++j)add(j);}else for(unsigned j=0;j<cut;++j)visit(j,[&](unsigned i){inc(i,weight_at(j));});
+  if(use_bucket){fill_buckets();for(const auto& bucket:buckets)for(auto h:bucket)inc(h.pos,weight_at(h.j));}
+ }
 
  if(flags&8){ // exact roots for powers of two; A is odd
  uint64_t a=smod(A,65536), b=smod(B,65536),c=smod(C,65536);std::vector<unsigned> roots{r1[0]};for(unsigned mod=2;mod<65536&&!roots.empty();mod*=2){std::vector<unsigned> next;unsigned m=mod*2;for(unsigned r:roots)for(unsigned rr:{r,r+mod})if(((a*rr+2*b)*rr+c)%m==0){next.push_back(rr);for(unsigned i=(rr+M)%m;i<len;i+=m)inc(i,weight_at(0));}roots=std::move(next);}}

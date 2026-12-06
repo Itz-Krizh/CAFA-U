@@ -9,6 +9,7 @@ p.add_argument("--threads",type=int,default=8)
 p.add_argument("--quick",action="store_true")
 p.add_argument("--gaussian",action="store_true")
 p.add_argument("--float-sieve",action="store_true")
+p.add_argument("--unblocked-sieve",action="store_true")
 p.add_argument("--batch-multiplier",type=int,default=4)
 p.add_argument("--sieve-half",type=int,default=65536)
 p.add_argument("--bucket-size",type=int,default=16384)
@@ -22,6 +23,7 @@ def run(core,n,expected,prof=False):
   cmd+=["--batch-multiplier",str(a.batch_multiplier),"--sieve-half",str(a.sieve_half),"--bucket-size",str(a.bucket_size)]
   if a.gaussian:cmd+=["--gaussian"]
   if a.float_sieve:cmd+=["--float-sieve"]
+  if a.unblocked_sieve:cmd+=["--unblocked-sieve"]
  if prof:cmd+=["--siqs-profile"]
  j=json.loads(subprocess.check_output(cmd+[str(n)],text=True,timeout=900))
  assert j["status"] in ("complete_proven","complete_probable")
