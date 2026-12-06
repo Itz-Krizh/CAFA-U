@@ -57,13 +57,20 @@ Z scheduled_ecm(const Z&v,Stats&s){
  if(policy!=3){d=ecm_search(v,4000,40000,4,ecm_mode,s,20);if(proper(d,v))return d;}
  return ecm_search(v,10000,100000,policy==2?12:16,ecm_mode,s);
 }
+#ifdef CAFA_CORE_II
+#include "controller.hpp"
+#endif
 std::vector<Piece> universal(Z n,uint64_t budget,bool use_chunks,Stats&s){std::vector<Piece> out;std::vector<Z> todo{n};while(!todo.empty()){Z v=todo.back();todo.pop_back();if(v==1)continue;if(width(v)<=64){++s.native;for(U p:factor10<2,32,3>(v.get_ui(),1))out.push_back({Z((unsigned long)p),2});continue;}for(auto p:primes_small()){while(mpz_divisible_ui_p(v.get_mpz_t(),p)){out.push_back({Z(p),2});v/=p;}}if(v==1)continue;if(width(v)<=64){todo.push_back(v);continue;}int pr=mpz_probab_prime_p(v.get_mpz_t(),40);if(pr){out.push_back({v,pr});continue;}Z d=0;if(mpz_perfect_power_p(v.get_mpz_t())){for(unsigned long e=2;e<=width(v);++e){if(mpz_root(d.get_mpz_t(),v.get_mpz_t(),e)){break;}d=0;}}if(!proper(d,v)){
 #ifdef CAFA_CORE_II
  d=c2_fermat(v);
 #else
  d=fermat_big(v);
 #endif
-if(proper(d,v))++s.fermat;}if(!proper(d,v)){d=pm1_big(v);if(proper(d,v))++s.pm1;}// Optional medium-size fast path: small initial rho budget and size-tiered SIQS.
+if(proper(d,v))++s.fermat;}if(!proper(d,v)){d=pm1_big(v);if(proper(d,v))++s.pm1;}
+#ifdef CAFA_CORE_II
+if(controller_auto){if(!proper(d,v))d=controller_split(v,budget,use_chunks,s);if(!proper(d,v)||v%d!=0){out.push_back({v,0});continue;}todo.push_back(d);todo.push_back(v/d);continue;}
+#endif
+// Optional medium-size fast path: small initial rho budget and size-tiered SIQS.
 if(!proper(d,v)&&std::getenv("CAFA_MEDIUM")&&siqs_on==2&&qs_positions&&width(v)>=88&&width(v)<=160){
  unsigned b=width(v);unsigned bound=b<=100?3000:b<=116?6000:b<=132?10000:b<=148?25000:60000;
  uint64_t cap=b<=100?4194304:b<=116?8388608:b<=132?16777216:b<=148?33554432:100663296;
