@@ -11,7 +11,11 @@ inline unsigned batch_multiplier=4, half_interval=65536, bucket=16384;
 inline unsigned lanczos_calls=0,lanczos_valid=0,lanczos_fallbacks=0;
 inline uint64_t lanczos_ns=0;
 inline void reset_next(){lanczos_calls=lanczos_valid=lanczos_fallbacks=0;lanczos_ns=0;}
-inline constexpr float scale=128.f;
+#ifdef CAFA_CORE_III_FAST
+ inline float scale=256.f;
+#else
+ inline constexpr float scale=128.f;
+#endif
 template<class T> inline T weight(float f){
  if constexpr(std::is_same_v<T,uint16_t>)return uint16_t(std::ceil(double(f)*scale));
  else return f;

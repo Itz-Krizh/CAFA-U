@@ -8,6 +8,10 @@
 #endif
 #ifdef CAFA_CORE_III_NEXT
 #include "c3_next.hpp"
+#ifdef CAFA_CORE_III_FAST
+#include "c3_fast.hpp"
+#include "c3_pipeline.hpp"
+#endif
 #ifdef CAFA_HAVE_BLANCZOS
 #include "c3_lanczos_bridge.hpp"
 #endif
@@ -102,6 +106,9 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
   if(!matrix.reduce(std::move(v),dep))return 0;return recover(dep);
  };
  const bool large=enhanced;const int M=large?int(setting("CAFA_M",65536)):32768; if(M<4096||M>524288)throw std::invalid_argument("M out of range");const unsigned long lpmax=partial?uint64_t(bound)*(large?setting("CAFA_SINGLE_LP",64):64):1;const U dblmax=U(bound)*(large?setting("CAFA_LP",32):8), maxco=dblmax*dblmax;float tolerance=double_lp?std::log(double(maxco))+1.0f+(flags?double(setting("CAFA_SLACK",0))/4:0):std::log(double(lpmax))+5.0f;
+ #ifdef CAFA_CORE_III_FAST
+ tolerance+=float(c3::score_bias_quarters)*0.25f;
+#endif
  double target=sq.get_d()*sqrt(2.)/M;int k=std::clamp(int(std::ceil(std::log(target)/std::log(8000.))),2,12);double ideal=pow(target,1./k);std::vector<unsigned> pool;for(unsigned i=1;i<F;++i)if(fb[i].r1!=0&&fb[i].p>=ideal*.50&&fb[i].p<=ideal*2.)pool.push_back(i);if(pool.size()<unsigned(k))return 0;
  std::mt19937_64 rng(n.get_ui()^0x97f84b23ULL);std::set<std::vector<unsigned>> used;uint64_t done=0;
  const unsigned block=2*M;maxpos=maxpos/block*block;
@@ -115,10 +122,16 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  std::vector<uint16_t> integer_weights(F);for(unsigned j=0;j<F;++j)integer_weights[j]=c3::weight<uint16_t>(fb[j].logp);
 #endif
 #endif
+ #ifdef CAFA_CORE_III_FAST
+ std::vector<unsigned> prime_values(F);for(unsigned j=0;j<F;++j)prime_values[j]=fb[j].p;
+#endif
  const unsigned workers=setting("CAFA_COLLECT_THREADS",1);if(workers<1||workers>64)throw std::invalid_argument("collector threads 1..64");
  std::ostringstream config;config<<"CAFA-COLLECT-v1 "<<original<<' '<<multiplier<<' '<<bound<<' '<<flags<<' '<<M<<' '<<lpmax<<' '<<dblmax<<' '<<setting("CAFA_SLACK",0);
  #ifdef CAFA_CORE_III_NEXT
  config<<" c3-next "<<c3::integer_sieve;
+#ifdef CAFA_CORE_III_FAST
+ config<<" fast "<<c3::scale<<' '<<c3::score_bias_quarters;
+#endif
 #endif
  RelationJournal journal(std::getenv("CAFA_CHECKPOINT"),config.str(),original);
  struct Job {Z A,B,C;std::vector<unsigned> ids,r1,r2;unsigned len;uint64_t seq;};
@@ -292,6 +305,36 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #endif
  if(count_batch)for(const auto&j:jobs)s.positions+=j.len;
  for(size_t i=0;i<jobs.size();++i){auto&r=results[i];journal.note(replay[i],jobs[i].len);if(!count_batch)s.positions+=jobs[i].len;s.candidates+=r.candidates;for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}s.dlp_splits+=r.tail_splits;}jobs.clear();if(monitor&&monitor->observe(done,rels.size()))limit=true;return 0;};
+ #ifdef CAFA_CORE_III_FAST
+ // Main thread generates polynomial jobs and merges ordered results.
+ // Persistent collectors continue running during both serial stages.
+ using Packet=std::pair<Result,bool>;
+ struct Pending{std::future<Packet> future;unsigned len;};
+ std::deque<Pending> waiting;
+ const bool pipelined=c3::pipeline&&workers>1&&!journal.active();
+ std::unique_ptr<c3::Pool<Packet>> collector;
+ if(pipelined)collector=std::make_unique<c3::Pool<Packet>>(workers-1);
+ uint64_t merged_positions=0;
+ auto drain_one=[&](bool discard)->Z{
+  if(waiting.empty())return 0;
+  c3::Timer wait_timer(c3::totals,c3::collect_wall);
+  auto packet=waiting.front().future.get();unsigned len=waiting.front().len;waiting.pop_front();wait_timer.stop();
+  auto& r=packet.first;if(c3::profile){c3::add(r.times);++c3::jobs;c3::replayed+=packet.second;}
+  if(discard){++c3::discarded_jobs;return 0;}
+  c3::Timer merge_timer(c3::totals,c3::merge);
+  merged_positions+=len;s.candidates+=r.candidates;
+  for(auto&e:r.events){s.dlp_splits+=e.splits;Z g;if(e.p==0)g=submit(std::move(e.rel));else{if(e.p!=1)++s.dlp_edges;g=forest.insert(e.p,e.q,std::move(e.rel),n,s,submit);}if(proper(g,original))return g;if(rels.size()>F+1500){limit=true;return 0;}}
+  s.dlp_splits+=r.tail_splits;if(monitor&&monitor->observe(merged_positions,rels.size()))limit=true;
+  return 0;
+ };
+ auto finish_pipeline=[&](Z g)->Z{
+  while(!waiting.empty()){
+   Z d=drain_one(proper(g,original)||limit);
+   if(proper(d,original))g=d;
+  }
+  return proper(g,original)?g:finish_deferred();
+ };
+#endif
  while(done<maxpos){
 #ifdef CAFA_CORE_III
  c3::Timer poly_timer(c3::totals,c3::polynomial);
@@ -299,6 +342,9 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  std::vector<unsigned> ids;Z A;bool found=false;for(int retry=0;retry<3000;++retry){ids.clear();while(ids.size()<unsigned(k)){unsigned j=pool[rng()%pool.size()];if(std::find(ids.begin(),ids.end(),j)==ids.end())ids.push_back(j);}std::sort(ids.begin(),ids.end());A=1;for(auto j:ids)A*=fb[j].p;if(A.get_d()<target*.55||A.get_d()>target*1.8||!used.insert(ids).second)continue;found=true;break;}if(!found){
 #ifdef CAFA_CORE_III
  poly_timer.stop();
+#endif
+ #ifdef CAFA_CORE_III_FAST
+ if(pipelined)return finish_pipeline(0);
 #endif
  Z g=flush();return proper(g,original)?g:finish_deferred();}
  std::vector<Z> terms;Z B=0;for(auto j:ids){unsigned p=fb[j].p;Z a=A/p;unsigned gamma=uint64_t(fb[j].r1)*spow(smod(a,p),p-2,p)%p;terms.push_back(a*gamma);B+=terms.back();}
@@ -316,12 +362,25 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #ifdef CAFA_CORE_III
  c3::Timer family_timer(c3::totals,c3::polynomial);
 #endif
- unsigned gray=family^(family>>1);if(family){unsigned bit=__builtin_ctz(gray^prev);bool minus=gray&(1u<<bit);if(minus)B-=2*terms[bit];else B+=2*terms[bit];for(unsigned j=0;j<F;++j)if(inv[j]){unsigned p=fb[j].p,d=shift[bit][j];if(accum){if(!minus&&d)d=p-d;unsigned a=r1[j]+d,b=r2[j]+d;r1[j]=a>=p?a-p:a;r2[j]=b>=p?b-p:b;}else{if(!minus)d=(p-d)%p;r1[j]=(r1[j]+d)%p;r2[j]=(r2[j]+d)%p;}}}prev=gray;
+ unsigned gray=family^(family>>1);if(family){unsigned bit=__builtin_ctz(gray^prev);bool minus=gray&(1u<<bit);if(minus)B-=2*terms[bit];else B+=2*terms[bit];
+#ifdef CAFA_CORE_III_FAST
+ if(c3::fast_roots)c3::update_roots(r1.data(),r2.data(),shift[bit].data(),prime_values.data(),F,minus);else
+#endif
+ for(unsigned j=0;j<F;++j)if(inv[j]){unsigned p=fb[j].p,d=shift[bit][j];if(accum){if(!minus&&d)d=p-d;unsigned a=r1[j]+d,b=r2[j]+d;r1[j]=a>=p?a-p:a;r2[j]=b>=p?b-p:b;}else{if(!minus)d=(p-d)%p;r1[j]=(r1[j]+d)%p;r2[j]=(r2[j]+d)%p;}}}prev=gray;
  if(flags&2){Z t;mpz_fdiv_q(t.get_mpz_t(),B.get_mpz_t(),A.get_mpz_t());B-=t*A;for(unsigned j=0;j<F;++j)if(inv[j]){unsigned p=fb[j].p,d=smod(t,p);r1[j]=(r1[j]+d)%p;r2[j]=(r2[j]+d)%p;}}
  Z numerator=B*B-n;if(numerator%A!=0)throw std::runtime_error("SIQS CRT error");Z C=numerator/A;for(unsigned j:ids){unsigned p=fb[j].p;unsigned b2=(2*smod(B,p))%p;r1[j]=r2[j]=uint64_t((p-smod(C,p))%p)*spow(b2,p-2,p)%p;}
   jobs.push_back({A,B,C,ids,r1,r2,block,done/block});done+=block;
 #ifdef CAFA_CORE_III
  family_timer.stop();
+#endif
+ #ifdef CAFA_CORE_III_FAST
+ if(pipelined){
+  Job job=std::move(jobs.back());jobs.pop_back();
+  waiting.push_back({collector->submit([&,job=std::move(job)]()mutable->Packet{return {collect(job),false};}),block});
+  s.positions+=block;++c3::queued_jobs;
+  if(waiting.size()>=workers*c3::batch_multiplier){Z g=drain_one(false);if(proper(g,original)||limit)return finish_pipeline(g);}
+  continue;
+ }
 #endif
  if(jobs.size()>=workers
 #ifdef CAFA_CORE_III_NEXT
@@ -329,5 +388,9 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #endif
  ){Z g=flush();if(proper(g,original))return g;if(limit)return finish_deferred();}
  }
- }Z g=flush();return proper(g,original)?g:finish_deferred();
+  }
+#ifdef CAFA_CORE_III_FAST
+ if(pipelined)return finish_pipeline(0);
+#endif
+ Z g=flush();return proper(g,original)?g:finish_deferred();
 }
