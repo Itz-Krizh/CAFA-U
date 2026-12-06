@@ -17,6 +17,8 @@ jobs:
       - run: /usr/bin/python3 tests/verify.py build/cafa-c3-fast --quick
       - run: /usr/bin/python3 tests/controller_test.py build/cafa-c3-fast
       - run: /usr/bin/python3 benchmarks/core3_fast_compare.py --quick --runs 1 --threads 4
+      - run: /usr/bin/python3 tests/verify.py build/cafa-c3-periodic --quick
+      - run: /usr/bin/python3 benchmarks/core3_periodic_compare.py --quick --runs 1 --threads 4
       - name: Build pinned external Block Lanczos library
         run: |
           git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
@@ -24,6 +26,8 @@ jobs:
           cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
           cmake -S . -B build-lanczos -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
-          cmake --build build-lanczos --target cafa-c3-next cafa-c3-fast c3-lanczos-test c3-fast-test -j2
+          cmake --build build-lanczos --target cafa-c3-next cafa-c3-fast cafa-c3-periodic c3-lanczos-test c3-fast-test c3-periodic-test -j2
           ctest --test-dir build-lanczos -R "c3-lanczos-dependencies|c3-next-smoke|c3-fast" --output-on-failure
           /usr/bin/python3 benchmarks/core3_fast_compare.py --build build-lanczos --threads 4 --runs 1
+          ctest --test-dir build-lanczos -R c3-periodic --output-on-failure
+          /usr/bin/python3 benchmarks/core3_periodic_compare.py --build build-lanczos --threads 4 --runs 1

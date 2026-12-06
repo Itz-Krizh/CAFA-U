@@ -14,7 +14,9 @@ int main(int argc,char** argv){try{
  ,checkpoint;std::vector<std::string> inputs;uint64_t rho=100000,pos=UINT64_MAX;unsigned bound=0,threads=0;bool require=false;
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
-#if defined(CAFA_CORE_III_FAST)
+#if defined(CAFA_CORE_III_PERIODIC)
+ "CAFA-U Core III experimental 0.4 (periodic sieve and native Hensel lift)\n"
+#elif defined(CAFA_CORE_III_FAST)
  "CAFA-U Core III experimental 0.3 (continuous collector)\n"
 #elif defined(CAFA_CORE_III_NEXT)
  "CAFA-U Core III experimental 0.2 (integer sieve and optional Block Lanczos)\n"
@@ -26,7 +28,9 @@ int main(int argc,char** argv){try{
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
-#if defined(CAFA_CORE_III_FAST)
+#if defined(CAFA_CORE_III_PERIODIC)
+ "CAFA-U Core III experimental 0.4; Usage: cafa-c3-periodic [--no-wheel] [--wheel-prime 3|5|7|11] [--gmp-lift] [--full-log] [--saturating-add] [--siqs-profile] [--no-pipeline] [--score-scale 128|256] [--sieve-tighten N] [--lp-multiplier N] [--profile auto|standard|balanced|extended]"
+#elif defined(CAFA_CORE_III_FAST)
  "CAFA-U Core III experimental 0.3; Usage: cafa-c3-fast [--siqs-profile] [--no-pipeline] [--no-fast-roots] [--score-scale 128|256] [--sieve-tighten N] [--sieve-slack N] [--lp-multiplier N] [--single-lp-multiplier N] [--no-early-lanczos] [--no-structured-filter] [--lanczos-threads N] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_NEXT)
  "CAFA-U Core III experimental 0.2; Usage: cafa-c3-next [--siqs-profile] [--float-sieve] [--unblocked-sieve] [--gaussian] [--batch-multiplier N] [--sieve-half N] [--bucket-size N] [--profile auto|standard|balanced|extended]"
@@ -56,6 +60,13 @@ int main(int argc,char** argv){try{
  if(a=="--single-lp-multiplier"){c3::single_lp_multiplier=parse_num(val(),16,128);continue;}
  if(a=="--no-early-lanczos"){c3::early_lanczos=false;continue;}if(a=="--no-structured-filter"){c3::structured=false;continue;}
  if(a=="--lanczos-threads"){c3::lanczos_threads=parse_num(val(),1,16);continue;}
+#endif
+ #ifdef CAFA_CORE_III_PERIODIC
+ if(a=="--no-wheel"){c3::periodic_wheel=false;continue;}
+ if(a=="--wheel-prime"){auto v=parse_num(val(),3,11);if(v!=3&&v!=5&&v!=7&&v!=11)throw std::invalid_argument("wheel prime must be 3,5,7,11");c3::wheel_prime=v;continue;}
+ if(a=="--gmp-lift"){c3::native_lift=false;continue;}
+ if(a=="--full-log"){c3::quick_log=false;continue;}
+ if(a=="--saturating-add"){c3::bounded_add=false;continue;}
 #endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
  #ifdef CAFA_CORE_II
@@ -119,6 +130,9 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
 #endif
  #ifdef CAFA_CORE_III_FAST
  std::cout<<",\"core3_fast\":{\"pipeline\":"<<(c3::pipeline?"true":"false")<<",\"queued_jobs\":"<<c3::queued_jobs<<",\"discarded_jobs\":"<<c3::discarded_jobs<<",\"score_scale\":"<<c3::scale<<",\"score_bias_quarters\":"<<c3::score_bias_quarters<<",\"lp_multiplier\":"<<c3::lp_multiplier<<",\"filtered_rows\":"<<c3::filtered_rows<<",\"filtered_cols\":"<<c3::filtered_cols<<",\"filtered_nonzeros\":"<<c3::filtered_nonzeros<<'}';
+#endif
+ #ifdef CAFA_CORE_III_PERIODIC
+ std::cout<<",\"core3_periodic\":{\"wheel\":"<<(c3::periodic_wheel?"true":"false")<<",\"wheel_prime\":"<<c3::wheel_prime<<",\"native_lift\":"<<(c3::native_lift?"true":"false")<<",\"quick_log\":"<<(c3::quick_log?"true":"false")<<",\"bounded_add\":"<<(c3::bounded_add?"true":"false")<<'}';
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;
