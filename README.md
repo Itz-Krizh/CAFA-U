@@ -60,7 +60,3 @@ python3 tests/large224.py build/cafa
 ```
 
 Full verification uses archived synthetic inputs and a deterministic new native test batch. The 224-bit test is optional and may take substantially longer on another machine. `benchmarks/` includes the actual release-candidate measurements. Optional historical FLINT/PARI adapters are included for further work, but they were not compiled or executed here. They are not evidence of current performance parity.
-
-## Publication and attribution
-
-The original Chunk Mathematics project and research direction were supplied by the user. ChatGPT substantially assisted in mathematical derivations, C++ implementation, experimental analysis and writing. Confirm authorship, attribution, licence and third-party dependency obligations before public distribution. No repository has been published and no licence grant is asserted by this package. GMP remains subject to its own licence; it is a system dependency, not bundled here.
