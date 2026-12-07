@@ -7,7 +7,12 @@ import sys
 
 exe = sys.argv[1]
 p = 4294967291
-q = (1 << 521) - 1
+q = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291238515137
+# Mersenne primes bypass ECM because base 2 has tiny multiplicative order.
+p_large = 170141183460469231731687303716007562651
+exponent = math.lcm(*range(1, 1001))
+assert math.gcd(pow(2, exponent, p*q) - 1, p*q) == 1
+assert math.gcd(pow(2, exponent, p_large*q) - 1, p_large*q) == 1
 
 def run(n, *args):
     output = subprocess.check_output([exe, "--rho-steps", "0", *args, str(n)],
@@ -33,7 +38,7 @@ for threads in (1, 4):
     if threads == 1:
         assert row["core4"]["curves_cancelled"] == 0
 
-row, _ = run(((1 << 127) - 1)*q, "--threads", "4", "--c4-stages", "1",
+row, _ = run(p_large*q, "--threads", "4", "--c4-stages", "1",
              "--c4-curves", "1")
 assert row["core4"]["campaigns"] >= 1
 assert row["core4"]["curves_started"] == 1
