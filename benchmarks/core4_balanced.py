@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Seeded balanced semiprime comparison with exact verification.
+
+A timeout or unresolved input is never counted as a completed factorization.
+Explicit budgets are intentionally experimental, not performance guarantees.
+"""
+import argparse
+import json
+import math
+import random
+import statistics
+import subprocess
+import time
+from pathlib import Path
+import sympy as sp
+
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument("--build",default="build")
+p.add_argument("--bits",type=int,nargs="+",default=[256,272,288,320])
+p.add_argument("--seeds",type=int,default=3)
+p.add_argument("--threads",type=int,default=4)
+p.add_argument("--timeout",type=float,default=180)
+p.add_argument("--positions",type=int,default=20000000000)
+p.add_argument("--bound",type=int,default=1500000)
+p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve"],default=["balanced","larger-family","wider-sieve"])
+a=p.parse_args()
+if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0):
+    p.error("invalid benchmark bounds")
+exe=str((Path(a.build)/"cafa-c4").resolve())
+exp=math.lcm(*range(1,1001))
+def prime(rng,b):
+    while True:
+        v=int(sp.nextprime(rng.randrange(1<<(b-1),1<<b)))
+        if v.bit_length()==b:return v
+def fixture(b,seed):
+    rng=random.Random(432026+b*100003+seed)
+    while True:
+        x,y=prime(rng,b//2),prime(rng,b-b//2)
+        n=x*y
+        if n.bit_length()==b and abs(x-y).bit_length()>=b//2-4 and math.gcd(pow(2,exp,n)-1,n)==1:
+            return n,sorted([x,y])
+def options(config):
+    if config=="legacy":return ["--c4-sieve","--c4-stages","1"]
+    opts=["--c4-balanced","--c4-probe","0"]
+    if config=="larger-family":opts+=["--c4-poly-prime","4000"]
+    if config=="wider-sieve":opts+=["--sieve-half","131072","--c4-poly-prime","8000"]
+    return opts
+bad=False
+for bits in a.bits:
+    rows={k:[] for k in a.configs}
+    for seed in range(a.seeds):
+        n,expected=fixture(bits,seed)
+        configs=a.configs[seed%len(a.configs):]+a.configs[:seed%len(a.configs)]
+        for cfg in configs:
+            rec={"bits":bits,"seed":seed,"config":cfg,"n":str(n),"threads":a.threads,"bound":a.bound,"position_budget":a.positions}
+            cmd=[exe,"--threads",str(a.threads),"--rho-steps","0","--factor-base",str(a.bound),"--sieve-positions",str(a.positions),"--siqs-profile",*options(cfg),str(n)]
+            start=time.monotonic()
+            try:
+                out=subprocess.run(cmd,capture_output=True,text=True,timeout=a.timeout,check=True)
+                row=json.loads(out.stdout)
+                vals=sorted(int(f["value"]) for f in row["factors"])
+                if math.prod(vals)!=n or any(x<=1 or n%x for x in vals):
+                    raise RuntimeError("invalid factor reconstruction")
+                complete=row["status"] in ("complete_probable","complete_proven")
+                if complete and vals!=expected:raise RuntimeError("wrong complete factorization")
+                events=row["controller"]["attempts"]
+                if cfg!="legacy" and not any(e["engine"]=="c4_balanced_siqs" and e["bits"]==bits for e in events):
+                    raise RuntimeError("new balanced path not exercised")
+                rec.update(status=row["status"],elapsed_us=row["elapsed_us"],positions=row["sieve_positions"],relations=row["relations"],attempts=events)
+            except subprocess.TimeoutExpired:
+                rec.update(status="timeout")
+            except (subprocess.CalledProcessError,ValueError,KeyError,RuntimeError) as e:
+                bad=True
+                rec.update(status="error",error=str(e))
+            rec["wall_s"]=time.monotonic()-start
+            rows[cfg].append(rec)
+            print(json.dumps(rec),flush=True)
+    for cfg,rs in rows.items():
+        ok=[x for x in rs if x["status"] in ("complete_probable","complete_proven")]
+        print(json.dumps({"summary":"balanced_siqs","bits":bits,"config":cfg,"seeds":len(rs),"completed":len(ok),"timeouts":sum(x["status"]=="timeout" for x in rs),"unresolved":sum(x["status"]=="unresolved" for x in rs),"errors":sum(x["status"]=="error" for x in rs),"median_completed_s":statistics.median(x["wall_s"] for x in ok) if ok else None,"all_completed":len(ok)==len(rs)}),flush=True)
+raise SystemExit(1 if bad else 0)
