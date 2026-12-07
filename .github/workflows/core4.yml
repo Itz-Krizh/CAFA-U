@@ -2,7 +2,7 @@ name: Core IV large-input extraction
 on:
   push:
     branches: [rc4/parallel-extraction, rc4/ecm-v02]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','tests/core4_ecm.py','.github/workflows/core4.yml']
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','tests/core4_ecm.py','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,10 @@ jobs:
       - run: ctest --test-dir build -R c4-smoke --output-on-failure
       - run: /usr/bin/python3 tests/core4_ecm.py build/cafa-c4
       - run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
+      - name: Paired stage-two arithmetic comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_stage2.py --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage2.jsonl
       - name: Synthetic large-input comparison
         run: |
           set -o pipefail
@@ -31,4 +35,6 @@ jobs:
         if: always()
         with:
           name: core4-extraction
-          path: core4-results.jsonl
+          path: |
+            core4-results.jsonl
+            core4-stage2.jsonl
