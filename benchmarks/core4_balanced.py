@@ -22,6 +22,7 @@ p.add_argument("--threads",type=int,default=4)
 p.add_argument("--timeout",type=float,default=180)
 p.add_argument("--positions",type=int,default=20000000000)
 p.add_argument("--bound",type=int,default=1500000)
+p.add_argument("--require-all",action="store_true",help="Exit nonzero unless every selected run completes.")
 p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve"],default=["balanced","larger-family","wider-sieve"])
 a=p.parse_args()
 if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0):
@@ -46,6 +47,7 @@ def options(config):
     if config=="wider-sieve":opts+=["--sieve-half","131072","--c4-poly-prime","8000"]
     return opts
 bad=False
+incomplete=False
 for bits in a.bits:
     rows={k:[] for k in a.configs}
     for seed in range(a.seeds):
@@ -77,5 +79,6 @@ for bits in a.bits:
             print(json.dumps(rec),flush=True)
     for cfg,rs in rows.items():
         ok=[x for x in rs if x["status"] in ("complete_probable","complete_proven")]
+        incomplete |= len(ok)!=len(rs)
         print(json.dumps({"summary":"balanced_siqs","bits":bits,"config":cfg,"seeds":len(rs),"completed":len(ok),"timeouts":sum(x["status"]=="timeout" for x in rs),"unresolved":sum(x["status"]=="unresolved" for x in rs),"errors":sum(x["status"]=="error" for x in rs),"median_completed_s":statistics.median(x["wall_s"] for x in ok) if ok else None,"all_completed":len(ok)==len(rs)}),flush=True)
-raise SystemExit(1 if bad else 0)
+raise SystemExit(1 if bad or (a.require_all and incomplete) else 0)
