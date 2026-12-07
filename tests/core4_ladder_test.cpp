@@ -7,6 +7,19 @@
 
 static void require(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
 int main(){
+ c4::WavePolicy plan;
+ require(plan.next(16,4,0)==0,"zero time must not launch");
+ require(plan.next(16,4,1000)==4,"pilot must be one wave");
+ require(plan.next(2,4,1000)==2,"pilot must respect remaining curves");
+ plan.observe(4,4,100);
+ require(plan.next(16,4,99)==0,"insufficient time for estimated wave");
+ require(plan.next(16,4,250)==8,"allocate measured waves");
+ require(plan.next(64,4,100000)==16,"cap speculative batch");
+ plan.observe(8,4,100);
+ require(plan.wave_us==100,"do not reduce estimate optimistically");
+ plan.observe(8,4,400);
+ require(plan.wave_us==200,"update estimate on slower work");
+ require(plan.next(5,4,400)==5,"respect remaining curves");
  gmp_randclass rng(gmp_randinit_mt);rng.seed(4212026);
  for(unsigned bits:{65u,257u,320u,512u,1024u}){
   Z n=rng.get_z_bits(bits);mpz_setbit(n.get_mpz_t(),bits-1);mpz_setbit(n.get_mpz_t(),0);
