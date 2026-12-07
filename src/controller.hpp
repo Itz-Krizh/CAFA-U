@@ -14,6 +14,10 @@ static bool controller_auto=false, controller_explicit_bound=false, controller_e
 static std::vector<ControllerEvent> controller_events;
 static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  const unsigned bits=width(v);
+ uint64_t input_sieve_budget=qs_positions;
+#ifdef CAFA_CORE_IV
+ if(c4::smart_resources)input_sieve_budget=c4::remaining_work(qs_positions,qs_stats.positions);
+#endif
  auto attempt=[&](const char* engine,uint64_t work,unsigned base,auto fn)->Z{
   const uint64_t before=qs_stats.positions, before_relations=qs_stats.relations;
   const auto start=std::chrono::steady_clock::now();
@@ -34,14 +38,15 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  // probe before SIQS. Never apply this policy to arbitrary larger inputs.
  if(c4::balanced_sieve&&bits>=240&&bits<=320){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u);
-  if(c4::balanced_probe){
-   Z d=attempt("c4_ecm",c4::balanced_probe,c4::schedule[0].b1,[&]{return c4::campaign(v,c4::schedule[0],c4::balanced_probe,0,threads,s);});
+  const unsigned probe=c4::allowed_curves(c4::balanced_probe,s);
+  if(probe){
+   Z d=attempt("c4_ecm",probe,c4::schedule[0].b1,[&]{return c4::campaign(v,c4::schedule[0],probe,0,threads,s);});
    if(proper(d,v)){++s.ecm;return d;}
   }
-  if(qs_positions&&qs_bound){
+  if(input_sieve_budget&&qs_bound){
    SIQSYieldMonitor monitor;
    monitor.allow_early_stop=false;
-   Z d=attempt("c4_balanced_siqs",qs_positions,qs_bound,[&]{return siqs_resumable(v,qs_positions,qs_bound,qs_stats,true,true,&monitor);});
+   Z d=attempt("c4_balanced_siqs",input_sieve_budget,qs_bound,[&]{return siqs_resumable(v,input_sieve_budget,qs_bound,qs_stats,true,true,&monitor);});
    auto& e=controller_events.back();
    e.factor_base_size=monitor.factor_base_size;e.progress_samples=monitor.samples;e.projected_positions=monitor.projected;
    return d;
@@ -51,21 +56,25 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  if(bits>256){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
   for(unsigned i=0;i<c4::stages;++i){
-   auto stage=c4::schedule[i];unsigned count=c4::count_for(i);
+   auto stage=c4::schedule[i];unsigned count=c4::allowed_curves(c4::count_for(i),s);
+   if(!count)break;
    Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
    offset+=count;
    if(proper(d,v)){++s.ecm;return d;}
   }
   // Experimental extension only with explicit work and factor-base
   // budgets; failure remains unresolved, never reported as prime.
-  if(c4::extended_sieve&&bits<=288&&controller_explicit_bound&&controller_explicit_positions&&qs_positions){
-   return attempt("c4_siqs",qs_positions,qs_bound,[&]{return siqs_resumable(v,qs_positions,qs_bound,qs_stats,true,true);});
+  if(c4::extended_sieve&&bits<=288&&controller_explicit_bound&&controller_explicit_positions&&input_sieve_budget){
+   return attempt("c4_siqs",input_sieve_budget,qs_bound,[&]{return siqs_resumable(v,input_sieve_budget,qs_bound,qs_stats,true,true);});
   }
   return 0;
  }
 #endif
  const unsigned early_curves=bits>160?16:bits>100?2:0;
  auto ecm=[&](unsigned count,unsigned offset)->Z{
+#ifdef CAFA_CORE_IV
+  count=c4::allowed_curves(count,s);
+#endif
   if(!count)return 0;
   Z d=attempt("ecm",count,0,[&]{return ecm_search(v,10000,100000,count,0,s,offset);});
   if(proper(d,v))++s.ecm;return d;
@@ -73,7 +82,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  if(Z d=ecm(early_curves,0);proper(d,v))return d;
  // Preserve the 256-bit dispatch ceiling. Position budget is shared by
  // both sieve stages for this residual, rather than reset for each stage.
- uint64_t remaining=qs_positions;
+ uint64_t remaining=input_sieve_budget;
  if(!controller_explicit_positions&&bits<=160)remaining=std::min<uint64_t>(remaining,469762048);
  unsigned first=bits<=100?3000:bits<=116?6000:bits<=132?10000:bits<=148?25000:bits<=160?22000:bits<=196?80000:1000000;
  uint64_t cap=bits<=100?4194304:bits<=116?8388608:bits<=132?16777216:bits<=148?33554432:bits<=160?100663296:bits<=196?805306368:remaining;
