@@ -191,7 +191,12 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  if(triple_active)tolerance+=float(std::log(double(cofactor_cap)/double(maxco)));
  c3::LPBasis<QRel> lp_basis(c3::lp_width_cap);
 #endif
- double target=sq.get_d()*sqrt(2.)/M;int k=std::clamp(int(std::ceil(std::log(target)/std::log(8000.))),2,12);double ideal=pow(target,1./k);std::vector<unsigned> pool;for(unsigned i=1;i<F;++i)if(fb[i].r1!=0&&fb[i].p>=ideal*.50&&fb[i].p<=ideal*2.)pool.push_back(i);if(pool.size()<unsigned(k))return 0;
+ double target=sq.get_d()*sqrt(2.)/M;
+ double prime_target=8000.;
+#ifdef CAFA_CORE_IV
+ if(c4::balanced_sieve&&width(original)>=240&&width(original)<=320)prime_target=c4::poly_prime_target;
+#endif
+ int k=std::clamp(int(std::ceil(std::log(target)/std::log(prime_target))),2,12);double ideal=pow(target,1./k);std::vector<unsigned> pool;for(unsigned i=1;i<F;++i)if(fb[i].r1!=0&&fb[i].p>=ideal*.50&&fb[i].p<=ideal*2.)pool.push_back(i);if(pool.size()<unsigned(k))return 0;
  std::mt19937_64 rng(n.get_ui()^0x97f84b23ULL);std::set<std::vector<unsigned>> used;uint64_t done=0;
  const unsigned block=2*M;maxpos=maxpos/block*block;
  if(monitor)monitor->begin(F,maxpos);
