@@ -6,7 +6,7 @@
 #include <omp.h>
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
-inline bool extended_sieve=false, deep_search=false, curves_override=false;
+inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_success=0,ecm_ns=0;
 inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_success=ecm_ns=0;}
 struct Stage{unsigned b1,b2;};
@@ -42,7 +42,7 @@ inline Z one_curve(const Z& n,const Z& sigma,const std::vector<unsigned long>& p
   j=end;
  }
  if(stop.load(std::memory_order_relaxed)){cancelled=true;return 0;}
- g=ecm_stage2(p,a24,n,table,0,s,&stop,&cancelled);
+ g=ecm_stage2(p,a24,n,table,0,s,&stop,&cancelled,stage2_reuse);
  if(proper(g,n))++s.stage2_hits;
  return proper(g,n)?g:Z(0);
 }
