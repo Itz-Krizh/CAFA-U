@@ -1,6 +1,8 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
+#include <limits>
 namespace c4 {
 // Conservative wave scheduler. A pilot estimates wall time per worker
 // wave. Predictions guide subsequent launches, never imply a hard deadline.
@@ -20,4 +22,31 @@ struct WavePolicy {
   wave_us=std::max(wave_us,measured);
  }
 };
+ // Estimated total time to restart collection from scratch and solve
+ // the matrix. Full-relation yield is a noisy early proxy, not a
+ // probability of completion. The quadratic matrix prior is calibrated
+ // only to a reference run and must not be treated as a guarantee.
+ struct BaseSample {
+  unsigned bound=0,rows=0;
+  uint64_t positions=0,relations=0,elapsed_us=0;
+  double estimate_us()const{
+   if(!rows||!positions||relations<100||!elapsed_us)return std::numeric_limits<double>::infinity();
+   const double collection=double(elapsed_us)*(double(rows)+64)/double(relations);
+   const double scale=double(rows)/57163.;
+   return collection+7600000.*scale*scale;
+  }
+ };
+ inline unsigned choose_base(const BaseSample& baseline,const BaseSample* trials,unsigned count){
+  double best=baseline.estimate_us();unsigned result=baseline.bound;
+  if(!std::isfinite(best))return result; // avoid selecting from uninformative pilots
+  for(unsigned i=0;i<count;++i){
+   const auto& t=trials[i];double score=t.estimate_us();
+   // Require 15% predicted improvement over baseline before switching.
+   if(score<baseline.estimate_us()*.85&&score<best){best=score;result=t.bound;}
+  }
+  return result;
+ }
+ inline uint64_t pilot_budget(uint64_t remaining,uint64_t cap){
+  return std::min(cap,remaining/30); // three trials at most 10% of available positions
+ }
 }
