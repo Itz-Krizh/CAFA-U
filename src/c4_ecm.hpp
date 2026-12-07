@@ -6,7 +6,12 @@
 #include <omp.h>
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
-inline bool balanced_sieve=false;
+inline bool balanced_sieve=false, smart_resources=false;
+inline unsigned total_curve_budget=64;
+// Shared per-input resource ledger; existing Stats and QSStats counters
+// are the source of truth, including recursive residuals.
+inline uint64_t remaining_work(uint64_t limit,uint64_t used){return used>=limit?0:limit-used;}
+inline unsigned allowed_curves(unsigned requested,const Stats& s){return smart_resources?unsigned(std::min<uint64_t>(requested,remaining_work(total_curve_budget,s.curves))):requested;}
 inline unsigned balanced_probe=4,poly_prime_target=8000;
 inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false,stage1_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
