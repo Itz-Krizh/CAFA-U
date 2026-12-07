@@ -7,8 +7,8 @@
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
 inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false;
-inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_success=0,ecm_ns=0;
-inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_success=ecm_ns=0;}
+inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
+inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
 struct Stage{unsigned b1,b2;};
 inline constexpr Stage schedule[]={{10000,100000},{50000,500000},{250000,2500000}};
 // Opt-in exploratory budgets, NOT calibrated success probabilities.
@@ -82,7 +82,7 @@ inline Z campaign(const Z& n,Stage stage,unsigned count,unsigned offset,unsigned
   curves_cancelled+=cancelled[i];
   curves_completed+=stats[i].curves-cancelled[i];
   curves_skipped+=1-stats[i].curves;
-  curve_ops+=ops[i];stage2_success+=stats[i].stage2_hits;
+  curve_ops+=ops[i];stage2_pairs+=stats[i].ecm_pairs;stage2_success+=stats[i].stage2_hits;
   if(!on_master[i])other_ops+=ops[i];
   if(!proper(best,n)&&proper(hits[i],n)&&n%hits[i]==0)best=hits[i];
  }
