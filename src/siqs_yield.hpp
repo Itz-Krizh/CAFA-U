@@ -6,7 +6,7 @@
 struct SIQSYieldMonitor {
  uint64_t cap=0, target=0, last_positions=0, last_relations=0, projected=0;
  unsigned factor_base_size=0, samples=0, strikes=0;
- bool stopped=false, allow_early_stop=true;
+ bool stopped=false, allow_early_stop=true, pilot_only=false;
  void begin(unsigned f,uint64_t maxpos){factor_base_size=f;target=uint64_t(f)+64;cap=maxpos;}
  bool observe(uint64_t positions,uint64_t relations){
   if(positions<1000000000ULL || positions-last_positions<500000000ULL || positions>=cap)return false;
