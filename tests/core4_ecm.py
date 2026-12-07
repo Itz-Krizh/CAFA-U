@@ -38,10 +38,17 @@ for threads in (1, 4):
     if threads == 1:
         assert row["core4"]["curves_cancelled"] == 0
 
-row, _ = run(p_large*q, "--threads", "4", "--c4-stages", "1",
-             "--c4-curves", "1")
+args = ("--threads", "1", "--c4-stages", "1", "--c4-curves", "1")
+row, factors = run(p_large*q, *args)
 assert row["core4"]["campaigns"] >= 1
 assert row["core4"]["curves_started"] == 1
+assert row["core4"]["stage2_pairs"] > 0, "fixture did not reach stage two"
+fast, fast_factors = run(p_large*q, *args, "--c4-stage2-reuse")
+assert fast["core4"]["stage2_reuse"] is True
+assert fast_factors == factors
+assert fast["status"] == row["status"]
+for key in ("stage2_pairs", "stage2_success", "curve_ops", "curves_completed"):
+    assert fast["core4"][key] == row["core4"][key], key
 
 row, _ = run(8051, "--c4-deep")
 assert row["core4"]["stage_curve_budgets"] == [64, 128, 256]
