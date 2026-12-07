@@ -6,6 +6,24 @@ CAFA Universal is an experimental hybrid integer factorisation engine. It combin
 
 This is a source release candidate for local evaluation, not a production certification or a published open-source release. See `docs/RELEASE_VALIDATION.md` for results and release blockers.
 
+## Performance highlights
+
+> **Four cores. From microsecond-scale native arithmetic to high-bit integer factorization.**
+
+| Core | Demonstrated workload | Recorded runtime |
+|---|---|---:|
+| [I — V10 native](docs/RELEASE_VALIDATION.md) | Universal-64, 14,374 inputs | **143.511 ms** internal batch (9.98 µs/input mean) |
+| [II — medium-size SIQS](https://github.com/Itz-Krizh/CAFA-U/tree/rc2/core-ii-speed) | Balanced 160-bit semiprimes | **0.209–0.262 s** |
+| [III — sparse SIQS](https://github.com/Itz-Krizh/CAFA-U/tree/rc3/large-prime-yield) | Three balanced 224-bit cases, v0.6 | **13.289–16.422 s** per-case median wall time |
+| [IV — high-bit SIQS](https://github.com/Itz-Krizh/CAFA-U/tree/rc4/ecm-v02) | Balanced 256-bit semiprime (128 + 128) | **114.199 s** |
+| [IV — parallel ECM extraction](https://github.com/Itz-Krizh/CAFA-U/tree/rc4/ecm-v02) | 1024-bit uneven semiprime (60 + 964) | **14.106 s** |
+
+The 256-bit result is a developer-reported local run; the Core III and IV extraction figures are from GitHub Actions. Core I/II figures are archived internal measurements. Different workloads and machines are not directly comparable. The 1024-bit case is not balanced factorization.
+
+[**Full performance ledger, raw timings and sources →**](docs/PERFORMANCE.md)
+
+Latest experimental development: [Core IV / CARC](https://github.com/Itz-Krizh/CAFA-U/tree/rc4/ecm-v02), with measured-cost ECM scheduling and opt-in factor-base tuning. New tuning speedups are not established yet. This performance overview includes newer development branches, not just the historical RC1 executable described below.
+
 ## Build from source
 
 Requirements: Linux x86-64 with LP64, GCC with C++20 support, GMP and GMP C++ development headers, OpenMP, CMake >= 3.20. Python 3 with SymPy is needed only for validation. On Debian/Ubuntu:
