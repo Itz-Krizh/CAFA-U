@@ -2,7 +2,7 @@ name: Core IV large-input extraction
 on:
   push:
     branches: [rc4/parallel-extraction, rc4/ecm-v02]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
@@ -32,6 +32,10 @@ jobs:
           set -o pipefail
           /usr/bin/python3 benchmarks/core4_stage2.py --experiment stage1 --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage1.jsonl
           /usr/bin/python3 benchmarks/core4_stage2.py --experiment both --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-both.jsonl
+      - name: Calibration harness smoke test
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_calibrate.py --bits 320 --factor-bits 40 48 --seeds 3 --curves 4 --stages 2 --reuse | tee core4-calibration.jsonl
       - name: Synthetic large-input comparison
         run: |
           set -o pipefail
@@ -45,3 +49,4 @@ jobs:
             core4-stage2.jsonl
             core4-stage1.jsonl
             core4-both.jsonl
+            core4-calibration.jsonl
