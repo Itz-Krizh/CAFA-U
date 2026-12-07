@@ -9,7 +9,7 @@ struct ControllerEvent {
  bool hit;
  uint64_t relations=0,projected_positions=0;
  unsigned factor_base_size=0,progress_samples=0;
- unsigned workers=0;
+ unsigned workers=0,curve_offset=0;
  uint64_t estimated_wave_us=0;
  const char* stop_reason="";
 };
@@ -55,7 +55,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
    const unsigned workers=std::min(threads,count);
    const uint64_t estimate=policy.wave_us;
    Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,workers,s);});
-   auto& e=controller_events.back();e.workers=workers;e.estimated_wave_us=estimate;
+   auto& e=controller_events.back();e.workers=workers;e.estimated_wave_us=estimate;e.curve_offset=offset;
    ++c4::resource_waves;
    offset+=count;pending-=count;
    if(proper(d,v))return d;
