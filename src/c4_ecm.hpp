@@ -6,6 +6,8 @@
 #include <omp.h>
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
+inline bool balanced_sieve=false;
+inline unsigned balanced_probe=4,poly_prime_target=8000;
 inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false,stage1_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
 inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
