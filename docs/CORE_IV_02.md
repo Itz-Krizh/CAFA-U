@@ -38,3 +38,29 @@ reference calibration, arithmetic profiling, independently seeded
 balanced SIQS corpus, then a minimal complete GNFS pipeline. Do not
 interpret larger accepted inputs or additional curves as evidence of
 balanced high-bit factoring capability.
+
+## Stage-two arithmetic experiment
+
+`--c4-stage2-reuse` selects a mode-zero stage-two loop that retains
+128 GMP difference buffers across GCD batches and performs multiplication,
+subtraction and modular reduction directly on existing GMP objects.
+The legacy arithmetic path remains the default. The mathematical
+difference and product residues are unchanged; tests compare serial
+factor results, point operations and stage-two pair counts.
+
+```sh
+python3 benchmarks/core4_stage2.py --bits 320 512 768 1024 --seeds 3 --curves 4 --threads 1
+```
+
+The benchmark alternates execution order, uses distinct deterministic
+balanced synthetic moduli, checks reconstruction and reports paired
+campaign timings only for matched work. Its throughput metric includes
+stage one and setup time; it is not a pure stage-two throughput measure.
+An unresolved modulus is a legitimate result for this bounded workload,
+not evidence of balanced factorization. No speedup is claimed before
+measurements.
+
+The initial CI build and smoke test passed, but a Mersenne-prime
+regression fixture was split by Pollard p-1 before reaching ECM.
+The replacement fixtures explicitly verify that the base-2 p-1
+preprocessing exponent does not split them.
