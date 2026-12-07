@@ -44,6 +44,14 @@ jobs:
         run: |
           set -o pipefail
           /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 2 --configs fixed-probe adaptive --threads 2 --probe 8 --ecm-ms 100 --positions 131072 --bound 100000 --timeout 30 | tee core4-controller.jsonl
+      - name: Factor-base tuner budget smoke
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs tuned-base balanced --threads 2 --positions 60000000 --bound 100000 --pilot-positions 2000000 --timeout 30 | tee core4-base-smoke.jsonl
+      - name: Factor-base tuning completion comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs tuned-base balanced --threads 4 --positions 100000000000 --bound 1500000 --pilot-positions 500000000 --timeout 180 | tee core4-base-comparison.jsonl
       - name: Balanced semiprime completion and tuning experiment
         run: |
           set -o pipefail
@@ -64,4 +72,6 @@ jobs:
             core4-calibration.jsonl
             core4-balanced-smoke.jsonl
             core4-controller.jsonl
+            core4-base-smoke.jsonl
+            core4-base-comparison.jsonl
             core4-balanced.jsonl
