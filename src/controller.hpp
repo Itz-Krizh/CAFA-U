@@ -30,6 +30,24 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   Z d=attempt("rho",work,0,[&]{return rho_big(v,s.steps+work,chunks,s);});if(proper(d,v))return d;
  }
  #ifdef CAFA_CORE_IV
+ // Balanced experiment: spend only a short, explicitly bounded ECM
+ // probe before SIQS. Never apply this policy to arbitrary larger inputs.
+ if(c4::balanced_sieve&&bits>=240&&bits<=320){
+  unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u);
+  if(c4::balanced_probe){
+   Z d=attempt("c4_ecm",c4::balanced_probe,c4::schedule[0].b1,[&]{return c4::campaign(v,c4::schedule[0],c4::balanced_probe,0,threads,s);});
+   if(proper(d,v)){++s.ecm;return d;}
+  }
+  if(qs_positions&&qs_bound){
+   SIQSYieldMonitor monitor;
+   monitor.allow_early_stop=false;
+   Z d=attempt("c4_balanced_siqs",qs_positions,qs_bound,[&]{return siqs_resumable(v,qs_positions,qs_bound,qs_stats,true,true,&monitor);});
+   auto& e=controller_events.back();
+   e.factor_base_size=monitor.factor_base_size;e.progress_samples=monitor.samples;e.projected_positions=monitor.projected;
+   return d;
+  }
+  return 0;
+ }
  if(bits>256){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
   for(unsigned i=0;i<c4::stages;++i){
