@@ -67,4 +67,18 @@ assert row["core4"]["stage_curve_budgets"] == [64, 128, 256]
 assert row["core4"]["campaigns"] == 0
 row, _ = run(8051, "--c4-deep", "--c4-curves", "7")
 assert row["core4"]["stage_curve_budgets"] == [7, 7, 7]
+# A perfect square of a balanced composite yields two recursive residuals.
+# Both must share the original input's total ECM and sieve budgets.
+n = 58230795789111839550046011269357685651356474810660781852466925809835020585349
+row, _ = run(n*n, "--c4-smart", "--c4-total-curves", "1", "--c4-probe", "1",
+             "--threads", "1", "--factor-base", "100000", "--sieve-positions", "131072")
+t = row["core4"]
+assert t["smart_resources"] is True
+assert t["total_curve_budget"] == 1
+assert t["curves_started"] == 1 and t["curves_remaining"] == 0
+assert row["sieve_positions"] == 131072 and t["positions_remaining"] == 0
+events = row["controller"]["attempts"]
+assert sum(e["budget"] for e in events if e["engine"] == "c4_ecm") == 1
+assert sum(e["budget"] for e in events if e["engine"] == "c4_balanced_siqs") == 131072
+assert row["status"] == "unresolved"
 print("Core IV ECM regression checks passed")
