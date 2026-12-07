@@ -4,9 +4,12 @@
 #include <exception>
 #include <vector>
 #include <omp.h>
+#include "c4_resource.hpp"
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
-inline bool balanced_sieve=false, smart_resources=false;
+inline bool balanced_sieve=false, smart_resources=false, adaptive_resources=false;
+inline uint64_t resource_ecm_ms=2000,resource_ecm_us=0,resource_waves=0,resource_deferred=0;
+inline uint64_t ecm_time_left(){const uint64_t cap=resource_ecm_ms*1000;return resource_ecm_us>=cap?0:cap-resource_ecm_us;}
 inline unsigned total_curve_budget=64;
 // Shared per-input resource ledger; existing Stats and QSStats counters
 // are the source of truth, including recursive residuals.
@@ -15,7 +18,7 @@ inline unsigned allowed_curves(unsigned requested,const Stats& s){return smart_r
 inline unsigned balanced_probe=4,poly_prime_target=8000;
 inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false,stage1_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
-inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
+inline void reset(){resource_ecm_us=resource_waves=resource_deferred=0;campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
 struct Stage{unsigned b1,b2;};
 inline constexpr Stage schedule[]={{10000,100000},{50000,500000},{250000,2500000}};
 // Opt-in exploratory budgets, NOT calibrated success probabilities.
