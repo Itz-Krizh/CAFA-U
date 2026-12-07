@@ -16,9 +16,12 @@ inline unsigned total_curve_budget=64;
 inline uint64_t remaining_work(uint64_t limit,uint64_t used){return used>=limit?0:limit-used;}
 inline unsigned allowed_curves(unsigned requested,const Stats& s){return smart_resources?unsigned(std::min<uint64_t>(requested,remaining_work(total_curve_budget,s.curves))):requested;}
 inline unsigned balanced_probe=4,poly_prime_target=8000;
+inline bool tune_base=false;
+inline uint64_t tune_pilot_positions=500000000, tune_spent_positions=0;
+inline unsigned tune_selected_bound=0,tune_trials=0;
 inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false,stage1_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
-inline void reset(){resource_ecm_us=resource_waves=resource_deferred=0;campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
+inline void reset(){tune_spent_positions=0;tune_selected_bound=tune_trials=0;resource_ecm_us=resource_waves=resource_deferred=0;campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
 struct Stage{unsigned b1,b2;};
 inline constexpr Stage schedule[]={{10000,100000},{50000,500000},{250000,2500000}};
 // Opt-in exploratory budgets, NOT calibrated success probabilities.
