@@ -50,6 +50,18 @@ assert fast["status"] == row["status"]
 for key in ("stage2_pairs", "stage2_success", "curve_ops", "curves_completed"):
     assert fast["core4"][key] == row["core4"][key], key
 
+for mode in (("--c4-stage1-reuse",), ("--c4-stage1-reuse", "--c4-stage2-reuse")):
+    trial, trial_factors = run(p_large*q, *args, *mode)
+    assert trial["core4"]["stage1_reuse"] is True
+    assert trial_factors == factors
+    assert trial["status"] == row["status"]
+    for key in ("stage2_pairs", "stage2_success", "curve_ops", "curves_completed"):
+        assert trial["core4"][key] == row["core4"][key], key
+    hit, hit_factors = run(p*q, "--threads", "1", "--c4-stages", "1",
+                           "--c4-curves", "32", "--require-complete", *mode)
+    assert hit_factors == sorted([p, q])
+    assert hit["core4"]["campaigns"] >= 1
+
 row, _ = run(8051, "--c4-deep")
 assert row["core4"]["stage_curve_budgets"] == [64, 128, 256]
 assert row["core4"]["campaigns"] == 0
