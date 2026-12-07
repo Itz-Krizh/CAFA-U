@@ -142,7 +142,7 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
   return 0;
  };
  auto finish_deferred=[&]()->Z{
-  if(!deferred)return 0;deferred=false;++c3::lanczos_fallbacks;
+  if(!deferred||(monitor&&monitor->pilot_only))return 0;deferred=false;++c3::lanczos_fallbacks;
   for(unsigned i=0;i<rels.size();++i){Z dep=0;mpz_setbit(dep.get_mpz_t(),i);if(matrix.reduce(parity_vector(rels[i]),dep)){Z g=recover(dep);if(proper(g,original))return g;}}
   return 0;
  };
@@ -157,6 +157,8 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 #endif
    columns.push_back(std::move(col));
    if(v==0){Z g=recover(dep);if(proper(g,original))return g;}
+   // Pilot collection must not trigger full matrix solving or Gaussian fallback.
+   if(monitor&&monitor->pilot_only)return 0;
    #ifdef CAFA_CORE_III_MATH
    // Probe the actual singleton/degree-two filtered core before the
    // conservative active-row target. An unsuccessful probe is NOT a
