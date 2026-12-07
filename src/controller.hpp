@@ -1,4 +1,5 @@
 #pragma once
+#include <string_view>
 // Experimental deterministic policy. Decisions use only observable residual
 // size, caller budgets and search outcomes, never expected factors.
 struct ControllerEvent {
@@ -8,6 +9,8 @@ struct ControllerEvent {
  bool hit;
  uint64_t relations=0,projected_positions=0;
  unsigned factor_base_size=0,progress_samples=0;
+ unsigned workers=0;
+ uint64_t estimated_wave_us=0;
  const char* stop_reason="";
 };
 static bool controller_auto=false, controller_explicit_bound=false, controller_explicit_positions=false;
@@ -25,6 +28,9 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   controller_events.push_back({engine,bits,base,work,qs_stats.positions-before,
    uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start).count()),hit});
   controller_events.back().relations=qs_stats.relations-before_relations;
+#ifdef CAFA_CORE_IV
+  if(c4::adaptive_resources&&(std::string_view(engine)=="ecm"||std::string_view(engine)=="c4_ecm"))c4::resource_ecm_us+=controller_events.back().elapsed_us;
+#endif
   controller_events.back().stop_reason=hit?"factor_found":"no_factor";
   return hit?d:Z(0);
  };
@@ -34,15 +40,35 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   Z d=attempt("rho",work,0,[&]{return rho_big(v,s.steps+work,chunks,s);});if(proper(d,v))return d;
  }
  #ifdef CAFA_CORE_IV
+ auto high_ecm=[&](c4::Stage stage,unsigned requested,unsigned& offset,unsigned threads)->Z{
+  if(!c4::adaptive_resources){
+   const unsigned count=c4::allowed_curves(requested,s);
+   if(!count)return 0;
+   Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
+   offset+=count;return d;
+  }
+  c4::WavePolicy policy;
+  unsigned pending=c4::allowed_curves(requested,s);
+  while(pending){
+   const unsigned count=policy.next(pending,threads,c4::ecm_time_left());
+   if(!count){c4::resource_deferred+=pending;break;}
+   const unsigned workers=std::min(threads,count);
+   const uint64_t estimate=policy.wave_us;
+   Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,workers,s);});
+   auto& e=controller_events.back();e.workers=workers;e.estimated_wave_us=estimate;
+   ++c4::resource_waves;
+   offset+=count;pending-=count;
+   if(proper(d,v))return d;
+   policy.observe(count,workers,e.elapsed_us);
+  }
+  return 0;
+ };
  // Balanced experiment: spend only a short, explicitly bounded ECM
  // probe before SIQS. Never apply this policy to arbitrary larger inputs.
  if(c4::balanced_sieve&&bits>=240&&bits<=320){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u);
-  const unsigned probe=c4::allowed_curves(c4::balanced_probe,s);
-  if(probe){
-   Z d=attempt("c4_ecm",probe,c4::schedule[0].b1,[&]{return c4::campaign(v,c4::schedule[0],probe,0,threads,s);});
-   if(proper(d,v)){++s.ecm;return d;}
-  }
+  unsigned offset=0;
+  if(Z d=high_ecm(c4::schedule[0],c4::balanced_probe,offset,threads);proper(d,v)){++s.ecm;return d;}
   if(input_sieve_budget&&qs_bound){
    SIQSYieldMonitor monitor;
    monitor.allow_early_stop=false;
@@ -56,10 +82,9 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  if(bits>256){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
   for(unsigned i=0;i<c4::stages;++i){
-   auto stage=c4::schedule[i];unsigned count=c4::allowed_curves(c4::count_for(i),s);
-   if(!count)break;
-   Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
-   offset+=count;
+   if(!c4::allowed_curves(c4::count_for(i),s))break;
+   if(c4::adaptive_resources&&!c4::ecm_time_left())break;
+   Z d=high_ecm(c4::schedule[i],c4::count_for(i),offset,threads);
    if(proper(d,v)){++s.ecm;return d;}
   }
   // Experimental extension only with explicit work and factor-base
@@ -74,6 +99,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  auto ecm=[&](unsigned count,unsigned offset)->Z{
 #ifdef CAFA_CORE_IV
   count=c4::allowed_curves(count,s);
+  if(c4::adaptive_resources&&!c4::ecm_time_left())count=0;
 #endif
   if(!count)return 0;
   Z d=attempt("ecm",count,0,[&]{return ecm_search(v,10000,100000,count,0,s,offset);});
