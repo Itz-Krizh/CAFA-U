@@ -33,7 +33,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  if(bits>256){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
   for(unsigned i=0;i<c4::stages;++i){
-   auto stage=c4::schedule[i];unsigned count=c4::curves_per_stage;
+   auto stage=c4::schedule[i];unsigned count=c4::count_for(i);
    Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
    offset+=count;
    if(proper(d,v)){++s.ecm;return d;}
