@@ -2,7 +2,7 @@ name: Core IV large-input extraction
 on:
   push:
     branches: [rc4/parallel-extraction, rc4/ecm-v02]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','benchmarks/core4_balanced.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
@@ -36,6 +36,14 @@ jobs:
         run: |
           set -o pipefail
           /usr/bin/python3 benchmarks/core4_calibrate.py --bits 320 --factor-bits 40 48 --seeds 3 --curves 4 --stages 2 --reuse | tee core4-calibration.jsonl
+      - name: Balanced SIQS dispatch smoke (all widths)
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 272 288 320 --seeds 1 --configs balanced --positions 131072 --bound 100000 --timeout 30 | tee core4-balanced-smoke.jsonl
+      - name: Balanced semiprime completion and tuning experiment
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 272 288 320 --seeds 1 --configs balanced wider-sieve --positions 100000000000 --bound 1500000 --timeout 120 | tee core4-balanced.jsonl
       - name: Synthetic large-input comparison
         run: |
           set -o pipefail
@@ -50,3 +58,5 @@ jobs:
             core4-stage1.jsonl
             core4-both.jsonl
             core4-calibration.jsonl
+            core4-balanced-smoke.jsonl
+            core4-balanced.jsonl
