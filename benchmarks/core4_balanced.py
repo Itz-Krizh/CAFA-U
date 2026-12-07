@@ -23,9 +23,11 @@ p.add_argument("--timeout",type=float,default=180)
 p.add_argument("--positions",type=int,default=20000000000)
 p.add_argument("--bound",type=int,default=1500000)
 p.add_argument("--require-all",action="store_true",help="Exit nonzero unless every selected run completes.")
-p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve"],default=["balanced","larger-family","wider-sieve"])
+p.add_argument("--ecm-ms",type=int,default=2000)
+p.add_argument("--probe",type=int,default=16)
+p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve","fixed-probe","adaptive"],default=["balanced","larger-family","wider-sieve"])
 a=p.parse_args()
-if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0):
+if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0 and 0<=a.ecm_ms<=3600000 and 0<=a.probe<=64):
     p.error("invalid benchmark bounds")
 exe=str((Path(a.build)/"cafa-c4").resolve())
 exp=math.lcm(*range(1,1001))
@@ -42,6 +44,8 @@ def fixture(b,seed):
             return n,sorted([x,y])
 def options(config):
     if config=="legacy":return ["--c4-sieve","--c4-stages","1"]
+    if config=="adaptive":return ["--c4-adaptive","--c4-probe",str(a.probe),"--c4-total-curves",str(a.probe),"--c4-ecm-ms",str(a.ecm_ms)]
+    if config=="fixed-probe":return ["--c4-smart","--c4-probe",str(a.probe),"--c4-total-curves",str(a.probe)]
     opts=["--c4-balanced","--c4-probe","0"]
     if config=="larger-family":opts+=["--c4-poly-prime","4000"]
     if config=="wider-sieve":opts+=["--sieve-half","131072","--c4-poly-prime","8000"]
@@ -68,7 +72,7 @@ for bits in a.bits:
                 events=row["controller"]["attempts"]
                 if cfg!="legacy" and not any(e["engine"]=="c4_balanced_siqs" and e["bits"]==bits for e in events):
                     raise RuntimeError("new balanced path not exercised")
-                rec.update(status=row["status"],elapsed_us=row["elapsed_us"],positions=row["sieve_positions"],relations=row["relations"],attempts=events)
+                rec.update(status=row["status"],elapsed_us=row["elapsed_us"],positions=row["sieve_positions"],relations=row["relations"],attempts=events,core4=row["core4"])
             except subprocess.TimeoutExpired:
                 rec.update(status="timeout")
             except (subprocess.CalledProcessError,ValueError,KeyError,RuntimeError) as e:
