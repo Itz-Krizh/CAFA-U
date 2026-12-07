@@ -10,7 +10,7 @@ struct ControllerEvent {
  uint64_t relations=0,projected_positions=0;
  unsigned factor_base_size=0,progress_samples=0;
  unsigned workers=0,curve_offset=0;
- uint64_t estimated_wave_us=0;
+ uint64_t estimated_wave_us=0,estimated_total_us=0;
  const char* stop_reason="";
 };
 static bool controller_auto=false, controller_explicit_bound=false, controller_explicit_positions=false;
@@ -70,9 +70,41 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   unsigned offset=0;
   if(Z d=high_ecm(c4::schedule[0],c4::balanced_probe,offset,threads);proper(d,v)){++s.ecm;return d;}
   if(input_sieve_budget&&qs_bound){
+   unsigned selected=qs_bound;
+   uint64_t remaining=input_sieve_budget;
+#if defined(CAFA_CORE_III_NEXT) && defined(CAFA_HAVE_BLANCZOS)
+   if(c4::tune_base&&c3::use_lanczos){
+    const uint64_t pilot=c4::pilot_budget(remaining,c4::tune_pilot_positions);
+    if(pilot>=1048576){
+     const unsigned candidates[]={qs_bound,std::max(1000u,qs_bound*3/4),std::max(1000u,qs_bound/2)};
+     c4::BaseSample samples[3];unsigned count=0;
+     for(unsigned bound:candidates){
+      if(count&&samples[count-1].bound==bound)continue;
+      const uint64_t work=std::min(pilot,remaining);
+      if(!work)break;
+      SIQSYieldMonitor probe;probe.allow_early_stop=false;probe.pilot_only=true;
+      Z d=attempt("c4_base_pilot",work,bound,[&]{return siqs_resumable(v,work,bound,qs_stats,true,true,&probe);});
+      auto& e=controller_events.back();e.factor_base_size=probe.factor_base_size;e.progress_samples=probe.samples;
+      auto& sample=samples[count++];sample={bound,probe.factor_base_size,e.positions,e.relations,e.elapsed_us};
+      const double score=sample.estimate_us();
+      if(std::isfinite(score))e.estimated_total_us=uint64_t(std::min(score,1.e18));
+      remaining-=std::min(remaining,e.positions);
+      c4::tune_spent_positions+=e.positions;++c4::tune_trials;
+      e.stop_reason=proper(d,v)?"factor_found":"pilot_complete";
+      if(proper(d,v)){c4::tune_selected_bound=bound;return d;}
+      // If the reference pilot is uninformative, preserve the rest of
+      // the budget rather than paying for two more speculative trials.
+      if(count==1&&!std::isfinite(score))break;
+     }
+     if(count)selected=c4::choose_base(samples[0],samples+1,count-1);
+    }
+   }
+#endif
+   if(c4::tune_base)c4::tune_selected_bound=selected;
+   if(!remaining)return 0;
    SIQSYieldMonitor monitor;
    monitor.allow_early_stop=false;
-   Z d=attempt("c4_balanced_siqs",input_sieve_budget,qs_bound,[&]{return siqs_resumable(v,input_sieve_budget,qs_bound,qs_stats,true,true,&monitor);});
+   Z d=attempt("c4_balanced_siqs",remaining,selected,[&]{return siqs_resumable(v,remaining,selected,qs_stats,true,true,&monitor);});
    auto& e=controller_events.back();
    e.factor_base_size=monitor.factor_base_size;e.progress_samples=monitor.samples;e.projected_positions=monitor.projected;
    return d;
