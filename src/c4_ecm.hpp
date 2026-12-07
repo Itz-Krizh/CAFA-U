@@ -6,7 +6,7 @@
 #include <omp.h>
 namespace c4 {
 inline unsigned curves_per_stage=16,stages=3;
-inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false;
+inline bool extended_sieve=false, deep_search=false, curves_override=false, stage2_reuse=false,stage1_reuse=false;
 inline uint64_t campaigns=0,curves_started=0,curves_completed=0,curves_cancelled=0,curves_skipped=0,curve_ops=0,stage2_pairs=0,stage2_success=0,ecm_ns=0;
 inline void reset(){campaigns=curves_started=curves_completed=curves_cancelled=curves_skipped=curve_ops=stage2_pairs=stage2_success=ecm_ns=0;}
 struct Stage{unsigned b1,b2;};
@@ -14,6 +14,47 @@ inline constexpr Stage schedule[]={{10000,100000},{50000,500000},{250000,2500000
 // Opt-in exploratory budgets, NOT calibrated success probabilities.
 inline constexpr unsigned deep_counts[]={64,128,256};
 inline unsigned count_for(unsigned tier){return deep_search&&!curves_override?deep_counts[tier]:curves_per_stage;}
+// Per-curve workspace: exact same Montgomery formulas, no temporary
+// point allocations in the prime-power ladder. Never shared by workers.
+struct LadderWorkspace {
+ ECPoint r,s,t;
+ Z u,v,w,h;
+ static void mod(Z& a,const Z& n){mpz_mod(a.get_mpz_t(),a.get_mpz_t(),n.get_mpz_t());}
+ static void mul(Z& out,const Z& a,const Z& b){mpz_mul(out.get_mpz_t(),a.get_mpz_t(),b.get_mpz_t());}
+ static void add(Z& out,const Z& a,const Z& b){mpz_add(out.get_mpz_t(),a.get_mpz_t(),b.get_mpz_t());}
+ static void sub(Z& out,const Z& a,const Z& b){mpz_sub(out.get_mpz_t(),a.get_mpz_t(),b.get_mpz_t());}
+ static void swap_points(ECPoint& a,ECPoint& b){
+  mpz_swap(a.x.get_mpz_t(),b.x.get_mpz_t());mpz_swap(a.z.get_mpz_t(),b.z.get_mpz_t());
+ }
+ // Safe when out aliases p: all input coordinates are consumed first.
+ void dbl(ECPoint& out,const ECPoint& p,const Z& a24,const Z& n){
+  ++ec_ops;
+  add(u,p.x,p.z);mod(u,n);sub(v,p.x,p.z);mod(v,n);
+  mul(u,u,u);mod(u,n);mul(v,v,v);mod(v,n);
+  sub(w,u,v);mod(w,n);
+  mul(out.x,u,v);mod(out.x,n);
+  mul(h,a24,w);add(h,h,v);mul(out.z,w,h);mod(out.z,n);
+ }
+ // out must not alias p,q,d. Scratch registers are private.
+ void diff_add(ECPoint& out,const ECPoint& p,const ECPoint& q,const ECPoint& d,const Z& n){
+  ++ec_ops;
+  add(u,p.x,p.z);sub(w,q.x,q.z);mul(u,u,w);mod(u,n);
+  sub(v,p.x,p.z);add(w,q.x,q.z);mul(v,v,w);mod(v,n);
+  add(w,u,v);sub(h,u,v);
+  mul(w,w,w);mul(out.x,d.z,w);mod(out.x,n);
+  mul(h,h,h);mul(out.z,d.x,h);mod(out.z,n);
+ }
+ void scalar(ECPoint& p,unsigned long k,const Z& a24,const Z& n){
+  if(k==1)return;
+  r=p;dbl(s,p,a24,n);
+  for(int b=int(std::bit_width(k))-2;b>=0;--b){
+   diff_add(t,r,s,p,n);
+   if((k>>b)&1){dbl(s,s,a24,n);swap_points(r,t);}
+   else{dbl(r,r,a24,n);swap_points(s,t);}
+  }
+  swap_points(p,r);
+ }
+};
 // Each curve has its own exact arithmetic and counters; the prime powers
 // and continuation table are immutable and shared by all workers.
 inline Z one_curve(const Z& n,const Z& sigma,const std::vector<unsigned long>& powers,const Continuation& table,Stats& s,const std::atomic<bool>& stop,bool& cancelled){
@@ -26,17 +67,18 @@ inline Z one_curve(const Z& n,const Z& sigma,const std::vector<unsigned long>& p
  Z disc=gcdz(a24*(a24-1),n);
  if(proper(disc,n))return disc;
  if(disc!=1)return 0;
- ECPoint p{u3,v3};
+ ECPoint p{u3,v3};LadderWorkspace workspace;
+ auto scalar=[&](ECPoint& point,unsigned long k){if(stage1_reuse)workspace.scalar(point,k,a24,n);else point=emul(point,k,a24,n);};
  // Check intermediate batches to salvage cases where both factors
  // divide the final Z coordinate. Replay only the failed batch.
  for(size_t j=0;j<powers.size();){
   if(stop.load(std::memory_order_relaxed)){cancelled=true;return 0;}
   ECPoint before=p;size_t end=std::min(j+64,powers.size());
-  for(size_t k=j;k<end;++k)p=emul(p,powers[k],a24,n);
+  for(size_t k=j;k<end;++k)scalar(p,powers[k]);
   g=gcdz(p.z,n);
   if(proper(g,n))return g;
   if(g==n){
-   for(size_t k=j;k<end;++k){before=emul(before,powers[k],a24,n);g=gcdz(before.z,n);if(proper(g,n))return g;if(g==n)break;}
+   for(size_t k=j;k<end;++k){scalar(before,powers[k]);g=gcdz(before.z,n);if(proper(g,n))return g;if(g==n)break;}
    return 0;
   }
   j=end;
