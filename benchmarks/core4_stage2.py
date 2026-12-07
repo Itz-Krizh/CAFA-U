@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paired, deterministic Core IV ECM stage-two arithmetic experiment.
+"""Paired, deterministic Core IV ECM arithmetic experiment.
 
 Uses balanced synthetic inputs to avoid easy-factor bias. This is a
 bounded ECM throughput benchmark, NOT a balanced factorization claim.
@@ -16,6 +16,7 @@ import sympy as sp
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--build", default="build")
+p.add_argument("--experiment", choices=["stage1","stage2","both"], default="stage2")
 p.add_argument("--bits", type=int, nargs="+", default=[320, 512, 768, 1024])
 p.add_argument("--seeds", type=int, default=3)
 p.add_argument("--threads", type=int, default=1)
@@ -44,9 +45,12 @@ def fixture(bits, seed):
 def run(n, expected, reuse, bits, seed):
     cmd = [exe, "--rho-steps", "0", "--c4-stages", "1", "--c4-curves", str(a.curves), "--threads", str(a.threads)]
     if reuse:
-        cmd.append("--c4-stage2-reuse")
+        if a.experiment in ("stage1", "both"):
+            cmd.append("--c4-stage1-reuse")
+        if a.experiment in ("stage2", "both"):
+            cmd.append("--c4-stage2-reuse")
     start = time.monotonic()
-    record = {"bits": bits, "seed": seed, "n": str(n), "threads": a.threads, "curves": a.curves, "reuse": reuse}
+    record = {"bits": bits, "seed": seed, "n": str(n), "threads": a.threads, "curves": a.curves, "reuse": reuse, "experiment": a.experiment}
     try:
         out = subprocess.run([*cmd, str(n)], capture_output=True, text=True, timeout=a.timeout, check=True)
         row = json.loads(out.stdout)
@@ -56,7 +60,8 @@ def run(n, expected, reuse, bits, seed):
         if row["status"].startswith("complete_") and factors != expected:
             raise RuntimeError("incorrect complete result")
         t = row["core4"]
-        if t["stage2_reuse"] != reuse or t["campaigns"] == 0:
+        if (t["stage1_reuse"] != (reuse and a.experiment in ("stage1", "both")) or
+                t["stage2_reuse"] != (reuse and a.experiment in ("stage2", "both")) or t["campaigns"] == 0):
             raise RuntimeError("benchmark did not enter requested ECM path")
         if t["curves_started"] != t["curves_completed"] + t["curves_cancelled"]:
             raise RuntimeError("curve accounting mismatch")
@@ -93,6 +98,6 @@ for bits in a.bits:
         if same_work and b["stage2_pairs"] > 0 and f["ecm_ns"] > 0:
             comparable += 1
             ratios.append(b["ecm_ns"]/f["ecm_ns"])
-    print(json.dumps({"summary":"stage2_reuse","bits":bits,"seeds":a.seeds,"comparable":comparable,"median_campaign_speedup":statistics.median(ratios) if ratios else None}), flush=True)
+    print(json.dumps({"summary":a.experiment+"_reuse","bits":bits,"seeds":a.seeds,"comparable":comparable,"median_campaign_speedup":statistics.median(ratios) if ratios else None}), flush=True)
 sys_exit = 1 if failed else 0
 raise SystemExit(sys_exit)
