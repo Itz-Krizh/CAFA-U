@@ -7,6 +7,15 @@
 
 static void require(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
 int main(){
+ c4::BaseSample baseline{1500000,57163,500000000,500,3000000};
+ c4::BaseSample trials[]={{1125000,44000,500000000,600,2500000},
+                           {750000,31000,500000000,30,100000}};
+ require(c4::choose_base(baseline,trials,2)==1125000,"select informative lower-cost bound");
+ require(c4::choose_base(trials[1],trials,2)==750000,"uninformative baseline must retain bound");
+ c4::BaseSample almost=baseline;almost.bound=1125000;almost.elapsed_us=2900000;
+ require(c4::choose_base(baseline,&almost,1)==1500000,"require meaningful improvement");
+ require(c4::pilot_budget(100000000000ULL,500000000)==500000000,"cap pilot work");
+ require(c4::pilot_budget(3000000000ULL,500000000)==100000000,"respect shared budget fraction");
  c4::WavePolicy plan;
  require(plan.next(16,4,0)==0,"zero time must not launch");
  require(plan.next(16,4,1000)==4,"pilot must be one wave");
