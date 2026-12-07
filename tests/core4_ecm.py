@@ -69,7 +69,7 @@ row, _ = run(8051, "--c4-deep", "--c4-curves", "7")
 assert row["core4"]["stage_curve_budgets"] == [7, 7, 7]
 # A perfect square of a balanced composite yields two recursive residuals.
 # Both must share the original input's total ECM and sieve budgets.
-n = 58230795789111839550046011269357685651356474810660781852466925809835020585349
+n = 265674164627791522272082053741226677539 * 302305987226438471647800434580759105583
 row, _ = run(n*n, "--c4-smart", "--c4-total-curves", "1", "--c4-probe", "1",
              "--threads", "1", "--factor-base", "100000", "--sieve-positions", "131072")
 t = row["core4"]
@@ -81,4 +81,22 @@ events = row["controller"]["attempts"]
 assert sum(e["budget"] for e in events if e["engine"] == "c4_ecm") == 1
 assert sum(e["budget"] for e in events if e["engine"] == "c4_balanced_siqs") == 131072
 assert row["status"] == "unresolved"
+# Zero time must bypass ECM, not SIQS. A large allowance must preserve
+# the curve order and account for measured wave costs.
+opts = ("--c4-adaptive", "--c4-total-curves", "3", "--c4-probe", "3",
+        "--threads", "1", "--factor-base", "100000", "--sieve-positions", "131072")
+row, _ = run(n, *opts, "--c4-ecm-ms", "0")
+assert row["core4"]["adaptive_resources"] is True
+assert row["core4"]["curves_started"] == 0
+assert row["core4"]["ecm_remaining_us"] == 0
+assert row["sieve_positions"] == 131072
+row, _ = run(n, *opts, "--c4-ecm-ms", "3600000")
+events = [e for e in row["controller"]["attempts"] if e["engine"] == "c4_ecm"]
+assert len(events) == 2 and [e["budget"] for e in events] == [1, 2]
+assert [e["curve_offset"] for e in events] == [0, 1]
+assert events[0]["estimated_wave_us"] == 0 and events[1]["estimated_wave_us"] > 0
+assert all(e["workers"] == 1 for e in events)
+assert row["core4"]["resource_waves"] == 2
+assert row["core4"]["ecm_spent_us"] == sum(e["elapsed_us"] for e in events)
+assert row["core4"]["curves_remaining"] == 0
 print("Core IV ECM regression checks passed")
