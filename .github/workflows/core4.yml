@@ -2,7 +2,7 @@ name: Core IV large-input extraction
 on:
   push:
     branches: [rc4/parallel-extraction, rc4/ecm-v02]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','tests/core4_ecm.py','.github/workflows/core4.yml']
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
@@ -19,14 +19,19 @@ jobs:
           cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
-          cmake --build build --target cafa-c4 cafa-c3-lp -j2
-      - run: ctest --test-dir build -R c4-smoke --output-on-failure
+          cmake --build build --target cafa-c4 cafa-c3-lp core4-ladder-test -j2
+      - run: ctest --test-dir build -R 'c4-(smoke|ladder-equivalence)' --output-on-failure
       - run: /usr/bin/python3 tests/core4_ecm.py build/cafa-c4
       - run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
       - name: Paired stage-two arithmetic comparison
         run: |
           set -o pipefail
           /usr/bin/python3 benchmarks/core4_stage2.py --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage2.jsonl
+      - name: Paired stage-one and combined arithmetic comparisons
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_stage2.py --experiment stage1 --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage1.jsonl
+          /usr/bin/python3 benchmarks/core4_stage2.py --experiment both --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-both.jsonl
       - name: Synthetic large-input comparison
         run: |
           set -o pipefail
@@ -38,3 +43,5 @@ jobs:
           path: |
             core4-results.jsonl
             core4-stage2.jsonl
+            core4-stage1.jsonl
+            core4-both.jsonl
