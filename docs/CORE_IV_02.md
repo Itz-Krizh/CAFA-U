@@ -64,3 +64,36 @@ The initial CI build and smoke test passed, but a Mersenne-prime
 regression fixture was split by Pollard p-1 before reaching ECM.
 The replacement fixtures explicitly verify that the base-2 p-1
 preprocessing exponent does not split them.
+
+## Stage-one arithmetic and calibration
+
+The previous stage-two CI run passed all checks. Paired campaign
+median speedups were 1.036x (320 bits) and 1.026x (512 bits), each
+based on three matched inputs. These are small samples, not a
+universal performance claim.
+
+`--c4-stage1-reuse` now selects an independent per-curve GMP
+workspace for the Montgomery ladder. Point coordinates and scratch
+limbs are reused across prime-power multiplications. The original
+ladder remains the default. The new C++ regression test compares
+exact coordinates and operation counts on 800 consecutive ladder
+operations across five input widths, including 1024 bits. Python
+regressions also compare factorization and telemetry with both
+optimizations individually and together.
+
+```sh
+cmake --build build --target cafa-c4 core4-ladder-test -j4
+ctest --test-dir build -R 'c4-(smoke|ladder-equivalence)' --output-on-failure
+python3 tests/core4_ecm.py build/cafa-c4
+python3 benchmarks/core4_stage2.py --experiment stage1 --bits 320 512 --seeds 3 --curves 4 --threads 1
+python3 benchmarks/core4_stage2.py --experiment both --bits 320 512 --seeds 3 --curves 4 --threads 1
+python3 benchmarks/core4_calibrate.py --bits 320 --factor-bits 40 48 56 64 --seeds 10 --threads 4 --curves 16 --reuse
+```
+
+The calibration harness reports conditional tier hit frequencies,
+Wilson intervals and median campaign times by hidden factor size.
+It explicitly reports preprocessing bypasses and process timeouts;
+timeouts exclude the whole input from observed tier samples and may
+introduce selection bias. The controller does not yet consume this
+data. A larger independent corpus and reference GMP-ECM comparison
+remain necessary before selecting a new default schedule.
