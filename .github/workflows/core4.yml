@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y build-essential cmake libgmp-dev python3-sympy
@@ -44,6 +44,14 @@ jobs:
         run: |
           set -o pipefail
           /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 2 --configs fixed-probe adaptive --threads 2 --probe 8 --ecm-ms 100 --positions 131072 --bound 100000 --timeout 30 | tee core4-controller.jsonl
+      - name: SIMD bounded collection equivalence
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-avx2 simd-avx512 --threads 1 --positions 4194304 --bound 100000 --timeout 30 --check-simd-equivalence | tee core4-simd-smoke.jsonl
+      - name: SIMD completion comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-auto --threads 4 --positions 100000000000 --bound 1500000 --timeout 180 | tee core4-simd-comparison.jsonl
       - name: Factor-base tuner budget smoke
         run: |
           set -o pipefail
@@ -72,6 +80,8 @@ jobs:
             core4-calibration.jsonl
             core4-balanced-smoke.jsonl
             core4-controller.jsonl
+            core4-simd-smoke.jsonl
+            core4-simd-comparison.jsonl
             core4-base-smoke.jsonl
             core4-base-comparison.jsonl
             core4-balanced.jsonl
