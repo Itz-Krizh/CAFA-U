@@ -47,11 +47,11 @@ jobs:
       - name: SIMD bounded collection equivalence
         run: |
           set -o pipefail
-          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-avx2 simd-avx512 --threads 1 --positions 4194304 --bound 100000 --timeout 30 --check-simd-equivalence | tee core4-simd-smoke.jsonl
-      - name: SIMD completion comparison
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-avx2 simd-avx512 cache-first --threads 1 --positions 4194304 --bound 100000 --timeout 30 --check-simd-equivalence | tee core4-simd-smoke.jsonl
+      - name: Cache-first completion comparison
         run: |
           set -o pipefail
-          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-auto --threads 4 --positions 100000000000 --bound 1500000 --timeout 180 | tee core4-simd-comparison.jsonl
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced cache-first --threads 4 --positions 100000000000 --bound 1500000 --timeout 180 | tee core4-simd-comparison.jsonl
       - name: Factor-base tuner budget smoke
         run: |
           set -o pipefail
