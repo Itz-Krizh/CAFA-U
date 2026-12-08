@@ -1,14 +1,14 @@
 name: Core IV large-input extraction
 on:
   push:
-    branches: [rc4/parallel-extraction]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','.github/workflows/core4.yml']
+    branches: [rc4/parallel-extraction, rc4/ecm-v02]
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','benchmarks/core4_balanced.py','benchmarks/carc_optimize.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y build-essential cmake libgmp-dev python3-sympy
@@ -19,9 +19,55 @@ jobs:
           cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
-          cmake --build build --target cafa-c4 cafa-c3-lp -j2
-      - run: ctest --test-dir build -R c4-smoke --output-on-failure
+          cmake --build build --target cafa-c4 cafa-c3-lp core4-ladder-test -j2
+      - run: ctest --test-dir build -R 'c4-(smoke|ladder-equivalence)' --output-on-failure
+      - run: /usr/bin/python3 tests/core4_ecm.py build/cafa-c4
       - run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
+      - name: CARC calibration harness tests
+        run: |
+          /usr/bin/python3 benchmarks/carc_optimize.py --self-test
+          /usr/bin/python3 benchmarks/carc_optimize.py --build build --smoke --threads 2 --out carc-ci-smoke
+      - name: Paired stage-two arithmetic comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_stage2.py --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage2.jsonl
+      - name: Paired stage-one and combined arithmetic comparisons
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_stage2.py --experiment stage1 --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-stage1.jsonl
+          /usr/bin/python3 benchmarks/core4_stage2.py --experiment both --bits 320 512 --seeds 3 --curves 4 --threads 1 | tee core4-both.jsonl
+      - name: Calibration harness smoke test
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_calibrate.py --bits 320 --factor-bits 40 48 --seeds 3 --curves 4 --stages 2 --reuse | tee core4-calibration.jsonl
+      - name: Balanced SIQS dispatch smoke (all widths)
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 272 288 320 --seeds 1 --configs balanced --positions 131072 --bound 100000 --timeout 30 | tee core4-balanced-smoke.jsonl
+      - name: Adaptive resource controller comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 2 --configs fixed-probe adaptive --threads 2 --probe 8 --ecm-ms 100 --positions 131072 --bound 100000 --timeout 30 | tee core4-controller.jsonl
+      - name: SIMD bounded collection equivalence
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced simd-avx2 simd-avx512 cache-first --threads 1 --positions 4194304 --bound 100000 --timeout 30 --check-simd-equivalence | tee core4-simd-smoke.jsonl
+      - name: Cache-first completion comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs balanced cache-first --threads 4 --positions 100000000000 --bound 1500000 --timeout 180 | tee core4-simd-comparison.jsonl
+      - name: Factor-base tuner budget smoke
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs tuned-base balanced --threads 2 --positions 60000000 --bound 100000 --pilot-positions 2000000 --timeout 30 | tee core4-base-smoke.jsonl
+      - name: Factor-base tuning completion comparison
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 --seeds 1 --configs tuned-base balanced --threads 4 --positions 100000000000 --bound 1500000 --pilot-positions 500000000 --timeout 180 | tee core4-base-comparison.jsonl
+      - name: Balanced semiprime completion and tuning experiment
+        run: |
+          set -o pipefail
+          /usr/bin/python3 benchmarks/core4_balanced.py --bits 256 272 288 320 --seeds 1 --configs balanced wider-sieve --positions 100000000000 --bound 1500000 --timeout 120 | tee core4-balanced.jsonl
       - name: Synthetic large-input comparison
         run: |
           set -o pipefail
@@ -30,4 +76,17 @@ jobs:
         if: always()
         with:
           name: core4-extraction
-          path: core4-results.jsonl
+          path: |
+            carc-ci-smoke/
+            core4-results.jsonl
+            core4-stage2.jsonl
+            core4-stage1.jsonl
+            core4-both.jsonl
+            core4-calibration.jsonl
+            core4-balanced-smoke.jsonl
+            core4-controller.jsonl
+            core4-simd-smoke.jsonl
+            core4-simd-comparison.jsonl
+            core4-base-smoke.jsonl
+            core4-base-comparison.jsonl
+            core4-balanced.jsonl

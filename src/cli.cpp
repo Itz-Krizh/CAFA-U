@@ -18,7 +18,7 @@ int main(int argc,char** argv){try{
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
 #if defined(CAFA_CORE_IV)
- "CAFA-U Core IV experimental 0.1 (parallel ECM extraction)\n"
+ "CAFA-U Core IV experimental 0.3 (balanced SIQS experiments)\n"
 #elif defined(CAFA_CORE_III_LP)
  "CAFA-U Core III experimental 0.6 (large-prime parity basis)\n"
 #elif defined(CAFA_CORE_III_MATH)
@@ -38,7 +38,7 @@ int main(int argc,char** argv){try{
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
 #if defined(CAFA_CORE_IV)
- "CAFA-U Core IV experimental 0.1; Usage: cafa-c4 [--c4-curves N] [--c4-stages N] [--c4-sieve] [--siqs-profile] [--profile auto|standard|balanced|extended]"
+ "CAFA-U Core IV experimental 0.3.3; Usage: cafa-c4 [--c4-deep] [--c4-stage1-reuse] [--c4-stage2-reuse] [--c4-curves N] [--c4-stages N] [--c4-sieve] [--c4-balanced] [--c4-smart] [--c4-adaptive] [--c4-cache-sieve] [--c4-cache-inner N] [--c4-cache-small N] [--c4-simd scalar|auto|avx2|avx512] [--c4-simd-prime N] [--c4-tune-base] [--c4-pilot-positions N] [--c4-ecm-ms N] [--c4-total-curves N] [--c4-probe 0..64] [--c4-poly-prime N] [--siqs-profile] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_LP)
  "CAFA-U Core III experimental 0.6; Usage: cafa-c3-lp [--triple-large-prime] [--triple-span 2..16] [--lp-width-cap N] [--filter-probe] [--siqs-profile] [--pilot-bound N] [--dlp-effort N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_MATH)
@@ -99,8 +99,25 @@ int main(int argc,char** argv){try{
  if(a=="--filter-probe"){c3::filter_probe=true;continue;}
 #endif
  #ifdef CAFA_CORE_IV
- if(a=="--c4-curves"){c4::curves_per_stage=parse_num(val(),1,256);continue;}
+ if(a=="--c4-stage1-reuse"){c4::stage1_reuse=true;continue;}
+ if(a=="--c4-stage2-reuse"){c4::stage2_reuse=true;continue;}
+ if(a=="--c4-deep"){c4::deep_search=true;continue;}
+ if(a=="--c4-curves"){c4::curves_per_stage=parse_num(val(),1,256);c4::curves_override=true;continue;}
  if(a=="--c4-stages"){c4::stages=parse_num(val(),1,3);continue;}
+ if(a=="--c4-cache-sieve"){c4::cache_sieve=true;continue;}
+ if(a=="--c4-cache-inner"){c4::cache_inner=parse_num(val(),1024,32768);if(c4::cache_inner&(c4::cache_inner-1))throw std::invalid_argument("cache inner size must be a power of two");continue;}
+ if(a=="--c4-cache-small"){c4::cache_small_prime=parse_num(val(),31,16384);continue;}
+ if(a=="--c4-simd"){c4::sieve_kernel=c4::parse_kernel(val());continue;}
+ if(a=="--c4-simd-prime"){c4::simd_prime=parse_num(val(),2,31);continue;}
+ if(a=="--c4-tune-base"){c4::tune_base=true;c4::adaptive_resources=true;c4::smart_resources=true;c4::balanced_sieve=true;continue;}
+ if(a=="--c4-pilot-positions"){c4::tune_pilot_positions=parse_num(val(),1048576,10000000000ULL);continue;}
+ if(a=="--c4-adaptive"){c4::adaptive_resources=true;c4::smart_resources=true;c4::balanced_sieve=true;continue;}
+ if(a=="--c4-ecm-ms"){c4::resource_ecm_ms=parse_num(val(),0,3600000);continue;}
+ if(a=="--c4-smart"){c4::smart_resources=true;c4::balanced_sieve=true;continue;}
+ if(a=="--c4-total-curves"){c4::total_curve_budget=parse_num(val(),0,100000);continue;}
+ if(a=="--c4-balanced"){c4::balanced_sieve=true;continue;}
+ if(a=="--c4-probe"){c4::balanced_probe=parse_num(val(),0,64);continue;}
+ if(a=="--c4-poly-prime"){c4::poly_prime_target=parse_num(val(),2000,65536);continue;}
  if(a=="--c4-sieve"){c4::extended_sieve=true;continue;}
 #endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
@@ -116,6 +133,8 @@ int main(int argc,char** argv){try{
  if(c3::triple_large_prime&&!checkpoint.empty())throw std::invalid_argument("triple large-prime checkpoints are not supported");
 #endif
  #ifdef CAFA_CORE_IV
+ if(c4::cache_sieve&&(c4::sieve_kernel!=c4::SieveKernel::scalar||!c3::integer_sieve||!c3::cache_blocked))throw std::invalid_argument("c4-cache-sieve requires integer cache-blocked sieve and scalar marking (existing AVX2 roots/screening remain enabled)");
+ if(c4::balanced_sieve&&(!controller_auto||!bound||pos==UINT64_MAX||!pos||c4::extended_sieve))throw std::invalid_argument("c4-balanced requires auto profile, explicit positive sieve-positions and factor-base; do not combine with c4-sieve");
  if(c4::extended_sieve&&(!controller_auto||!bound||pos==UINT64_MAX))throw std::invalid_argument("c4-sieve requires auto profile and explicit factor-base and sieve-positions");
 #endif
  bool ext=profile=="extended";
@@ -164,7 +183,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
  std::cout<<"{\"n\":\""<<n<<"\",\"status\":\""<<(proven?"complete_proven":complete?"complete_probable":"unresolved")<<"\",\"factors\":[";for(size_t i=0;i<out.size();++i){if(i)std::cout<<',';std::cout<<"{\"value\":\""<<out[i].n<<"\",\"status\":\""<<(out[i].status==2?"prime":out[i].status==1?"probable_prime":"unresolved_composite")<<"\"}";}std::cout<<"],\"elapsed_us\":"<<std::chrono::duration<double,std::micro>(end-start).count()<<",\"rho_steps\":"<<s.steps<<",\"multiprecision_chunk_minors\":"<<s.minors<<",\"multiprecision_chunk_hits\":"<<s.hits<<",\"sieve_positions\":"<<qs_stats.positions<<",\"relations\":"<<qs_stats.relations;
 #ifdef CAFA_CORE_II
  if(controller_auto){std::cout<<",\"controller\":{\"mode\":\"auto\",\"native_calls\":"<<s.native<<",\"fermat_hits\":"<<s.fermat<<",\"pm1_hits\":"<<s.pm1<<",\"ecm_curves\":"<<s.curves<<",\"ecm_hits\":"<<s.ecm<<",\"attempts\":[";
- for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"relations\":"<<e.relations<<",\"factor_base_size\":"<<e.factor_base_size<<",\"projected_positions\":"<<e.projected_positions<<",\"progress_samples\":"<<e.progress_samples<<",\"stop_reason\":\""<<e.stop_reason<<"\",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
+ for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"relations\":"<<e.relations<<",\"factor_base_size\":"<<e.factor_base_size<<",\"projected_positions\":"<<e.projected_positions<<",\"progress_samples\":"<<e.progress_samples<<",\"workers\":"<<e.workers<<",\"curve_offset\":"<<e.curve_offset<<",\"estimated_wave_us\":"<<e.estimated_wave_us<<",\"estimated_total_us\":"<<e.estimated_total_us<<",\"stop_reason\":\""<<e.stop_reason<<"\",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
 #endif
  #ifdef CAFA_CORE_III
  if(c3::profile)c3::write(std::cout);
@@ -191,7 +210,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
  std::cout<<",\"core3_lp\":{\"triple_enabled\":"<<(c3::triple_large_prime?"true":"false")<<",\"triple_span\":"<<c3::triple_span<<",\"triple_accepted\":"<<c3::triple_seen<<",\"lp_stored\":"<<c3::lp_stored<<",\"lp_dependencies\":"<<c3::lp_dependencies<<",\"lp_dropped\":"<<c3::lp_dropped<<",\"lp_reductions\":"<<c3::lp_reductions<<'}';
 #endif
  #ifdef CAFA_CORE_IV
- std::cout<<",\"core4\":{\"campaigns\":"<<c4::campaigns<<",\"curves_completed\":"<<c4::curves_completed<<",\"curve_ops\":"<<c4::curve_ops<<",\"stage2_success\":"<<c4::stage2_success<<",\"ecm_ns\":"<<c4::ecm_ns<<",\"curves_per_stage\":"<<c4::curves_per_stage<<",\"stages\":"<<c4::stages<<",\"extended_sieve\":"<<(c4::extended_sieve?"true":"false")<<'}';
+ std::cout<<",\"core4\":{\"campaigns\":"<<c4::campaigns<<",\"cache_sieve\":"<<(c4::cache_sieve?"true":"false")<<",\"cache_inner\":"<<c4::cache_inner<<",\"cache_small_prime\":"<<c4::cache_small_prime<<",\"simd_requested\":\""<<c4::kernel_name(c4::sieve_kernel)<<"\",\"simd_selected\":\""<<c4::kernel_name(c4::active_kernel())<<"\",\"simd_prime\":"<<c4::simd_prime<<",\"avx2_available\":"<<(c4::have_avx2()?"true":"false")<<",\"avx512_available\":"<<(c4::have_avx512()?"true":"false")<<",\"tune_base\":"<<(c4::tune_base?"true":"false")<<",\"tune_trials\":"<<c4::tune_trials<<",\"tune_spent_positions\":"<<c4::tune_spent_positions<<",\"tune_selected_bound\":"<<c4::tune_selected_bound<<",\"tune_pilot_positions\":"<<c4::tune_pilot_positions<<",\"adaptive_resources\":"<<(c4::adaptive_resources?"true":"false")<<",\"ecm_budget_ms\":"<<c4::resource_ecm_ms<<",\"ecm_spent_us\":"<<c4::resource_ecm_us<<",\"ecm_remaining_us\":"<<c4::ecm_time_left()<<",\"resource_waves\":"<<c4::resource_waves<<",\"resource_deferred\":"<<c4::resource_deferred<<",\"smart_resources\":"<<(c4::smart_resources?"true":"false")<<",\"total_curve_budget\":"<<c4::total_curve_budget<<",\"curves_remaining\":"<<c4::remaining_work(c4::total_curve_budget,s.curves)<<",\"positions_remaining\":"<<c4::remaining_work(qs_positions,qs_stats.positions)<<",\"balanced_sieve\":"<<(c4::balanced_sieve?"true":"false")<<",\"balanced_probe\":"<<c4::balanced_probe<<",\"poly_prime_target\":"<<c4::poly_prime_target<<",\"stage1_reuse\":"<<(c4::stage1_reuse?"true":"false")<<",\"stage2_reuse\":"<<(c4::stage2_reuse?"true":"false")<<",\"curves_started\":"<<c4::curves_started<<",\"curves_cancelled\":"<<c4::curves_cancelled<<",\"curves_skipped\":"<<c4::curves_skipped<<",\"curves_completed\":"<<c4::curves_completed<<",\"curve_ops\":"<<c4::curve_ops<<",\"stage2_pairs\":"<<c4::stage2_pairs<<",\"stage2_success\":"<<c4::stage2_success<<",\"ecm_ns\":"<<c4::ecm_ns<<",\"curves_per_stage\":"<<c4::curves_per_stage<<",\"deep_search\":"<<(c4::deep_search?"true":"false")<<",\"curves_override\":"<<(c4::curves_override?"true":"false")<<",\"stage_curve_budgets\":["<<c4::count_for(0)<<','<<c4::count_for(1)<<','<<c4::count_for(2)<<"],\"stages\":"<<c4::stages<<",\"extended_sieve\":"<<(c4::extended_sieve?"true":"false")<<'}';
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;
