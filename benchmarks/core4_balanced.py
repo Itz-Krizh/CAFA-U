@@ -27,13 +27,15 @@ p.add_argument("--ecm-ms",type=int,default=2000)
 p.add_argument("--probe",type=int,default=16)
 p.add_argument("--pilot-positions",type=int,default=500000000)
 p.add_argument("--simd-prime",type=int,default=19)
+p.add_argument("--cache-inner",type=int,default=4096)
+p.add_argument("--cache-small",type=int,default=1024)
 p.add_argument("--check-simd-equivalence",action="store_true",help="Compare bounded collection counters with scalar; use a non-completing small position budget.")
-p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve","fixed-probe","adaptive","tuned-base","simd-avx2","simd-avx512","simd-auto"],default=["balanced","larger-family","wider-sieve"])
+p.add_argument("--configs",nargs="+",choices=["legacy","balanced","larger-family","wider-sieve","fixed-probe","adaptive","tuned-base","simd-avx2","simd-avx512","simd-auto","cache-first"],default=["balanced","larger-family","wider-sieve"])
 a=p.parse_args()
-if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0 and 0<=a.ecm_ms<=3600000 and 0<=a.probe<=64 and 1048576<=a.pilot_positions<=10**10 and 2<=a.simd_prime<=31):
+if not (all(240<=b<=320 for b in a.bits) and 1<=a.seeds<=100 and 1<=a.threads<=16 and 0<a.positions<=10**12 and 1000<=a.bound<=3000000 and a.timeout>0 and 0<=a.ecm_ms<=3600000 and 0<=a.probe<=64 and 1048576<=a.pilot_positions<=10**10 and 2<=a.simd_prime<=31 and 1024<=a.cache_inner<=32768 and not (a.cache_inner&(a.cache_inner-1)) and 31<=a.cache_small<=16384):
     p.error("invalid benchmark bounds")
-if a.check_simd_equivalence and ("balanced" not in a.configs or not any(k.startswith("simd-") for k in a.configs)):
-    p.error("equivalence check needs balanced and at least one simd configuration")
+if a.check_simd_equivalence and ("balanced" not in a.configs or not any(k.startswith("simd-") or k=="cache-first" for k in a.configs)):
+    p.error("equivalence check needs balanced and a SIMD or cache-first configuration")
 exe=str((Path(a.build)/"cafa-c4").resolve())
 exp=math.lcm(*range(1,1001))
 def prime(rng,b):
@@ -49,6 +51,7 @@ def fixture(b,seed):
             return n,sorted([x,y])
 def options(config):
     if config=="legacy":return ["--c4-sieve","--c4-stages","1"]
+    if config=="cache-first":return ["--c4-balanced","--c4-probe","0","--c4-cache-sieve","--c4-cache-inner",str(a.cache_inner),"--c4-cache-small",str(a.cache_small)]
     if config.startswith("simd-"):return ["--c4-balanced","--c4-probe","0","--c4-simd",config[5:],"--c4-simd-prime",str(a.simd_prime)]
     if config=="tuned-base":return ["--c4-tune-base","--c4-probe","0","--c4-pilot-positions",str(a.pilot_positions)]
     if config=="adaptive":return ["--c4-adaptive","--c4-probe",str(a.probe),"--c4-total-curves",str(a.probe),"--c4-ecm-ms",str(a.ecm_ms)]
@@ -99,12 +102,12 @@ for bits in a.bits:
             print(json.dumps(rec),flush=True)
     if a.check_simd_equivalence:
         for cfg,rs in rows.items():
-            if not cfg.startswith("simd-"):continue
+            if not (cfg.startswith("simd-") or cfg=="cache-first"):continue
             for base,vector in zip(rows["balanced"],rs):
                 fields=("status","positions","relations")
                 ok=all(base.get(k)==vector.get(k) for k in fields) and base.get("status")=="unresolved" and base.get("core3_math",{}).get("candidates")==vector.get("core3_math",{}).get("candidates")
                 bad |= not ok
-                print(json.dumps({"summary":"simd_equivalence","bits":bits,"seed":base["seed"],"config":cfg,"equal":ok,"selected":vector.get("core4",{}).get("simd_selected")}),flush=True)
+                print(json.dumps({"summary":"simd_equivalence","bits":bits,"seed":base["seed"],"config":cfg,"equal":ok,"selected":vector.get("core4",{}).get("simd_selected"),"cache_sieve":vector.get("core4",{}).get("cache_sieve")}),flush=True)
     for cfg,rs in rows.items():
         ok=[x for x in rs if x["status"] in ("complete_probable","complete_proven")]
         incomplete |= len(ok)!=len(rs)
