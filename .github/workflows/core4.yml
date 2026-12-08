@@ -2,7 +2,7 @@ name: Core IV large-input extraction
 on:
   push:
     branches: [rc4/parallel-extraction, rc4/ecm-v02]
-    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','benchmarks/core4_balanced.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
+    paths: ['src/**','CMakeLists.txt','benchmarks/core4_extraction.py','benchmarks/core4_stage2.py','benchmarks/core4_calibrate.py','benchmarks/core4_balanced.py','benchmarks/carc_optimize.py','tests/core4_ecm.py','tests/core4_ladder_test.cpp','.github/workflows/core4.yml']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,10 @@ jobs:
       - run: ctest --test-dir build -R 'c4-(smoke|ladder-equivalence)' --output-on-failure
       - run: /usr/bin/python3 tests/core4_ecm.py build/cafa-c4
       - run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
+      - name: CARC calibration harness tests
+        run: |
+          /usr/bin/python3 benchmarks/carc_optimize.py --self-test
+          /usr/bin/python3 benchmarks/carc_optimize.py --build build --smoke --threads 2 --out carc-ci-smoke
       - name: Paired stage-two arithmetic comparison
         run: |
           set -o pipefail
@@ -73,6 +77,7 @@ jobs:
         with:
           name: core4-extraction
           path: |
+            carc-ci-smoke/
             core4-results.jsonl
             core4-stage2.jsonl
             core4-stage1.jsonl
