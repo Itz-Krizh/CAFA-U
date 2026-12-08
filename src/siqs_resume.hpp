@@ -5,6 +5,7 @@
 #include "siqs_yield.hpp"
 #ifdef CAFA_CORE_IV
 #include "c4_simd.hpp"
+#include "c4_cache.hpp"
 #endif
 #ifdef CAFA_CORE_III
 #include "c3_profile.hpp"
@@ -207,6 +208,14 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  if(monitor)monitor->begin(F,maxpos);
  const unsigned bucket_size=setting("CAFA_BUCKET",0); if(bucket_size && (bucket_size<1024 || bucket_size>65536 || (bucket_size&(bucket_size-1))))throw std::invalid_argument("bucket size must be power of two 1024..65536");
  const unsigned accum=setting("CAFA_ACCUM",0); if(accum>3)throw std::invalid_argument("CAFA_ACCUM 0..3");
+#ifdef CAFA_CORE_IV
+ // Estimate each bucket's hit count once per factor base, not per polynomial.
+ const bool cache_path=c4::cache_sieve&&bucket_size&&accum!=2;
+ const c4::PackedHits packed_layout(cache_path?bucket_size:0,F);
+ double bucket_density=0;
+ if(cache_path)for(const auto& q:fb)if(q.p>=bucket_size)bucket_density+=2.0/q.p;
+ const unsigned reserve_hits=unsigned(bucket_density*bucket_size*1.15)+32;
+#endif
  std::vector<unsigned> mmod(F);for(unsigned j=0;j<F;++j)mmod[j]=M%fb[j].p;
  #ifdef CAFA_CORE_III
  std::vector<uint32_t> reciprocals(F);for(unsigned j=0;j<F;++j)reciprocals[j]=c3::reciprocal(fb[j].p);
@@ -272,7 +281,16 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(unsigned j=0;j<F;++j){unsigned p=fb[j].p;if(accum){unsigned a=r1[j]+mmod[j],b=r2[j]+mmod[j];starts1[j]=a>=p?a-p:a;starts2[j]=b>=p?b-p:b;}else{starts1[j]=(r1[j]+M%p)%p;starts2[j]=(r2[j]+M%p)%p;}}auto visit=[&](unsigned j,auto fun){unsigned p=fb[j].p;for(unsigned r:{starts1[j],starts2[j]}){for(unsigned i=r;i<len;i+=p)fun(i);if(r1[j]==r2[j])break;}};
  struct Hit {unsigned pos,j;}; std::vector<std::vector<Hit>> buckets;
  unsigned cut=F;const bool use_bucket=bucket_size && accum!=2;
- if(use_bucket){cut=std::lower_bound(fb.begin(),fb.end(),bucket_size,[](const QPrime &q,unsigned p){return q.p<p;})-fb.begin();buckets.resize((len+bucket_size-1)/bucket_size);}
+#ifdef CAFA_CORE_IV
+ const bool hybrid=cache_path&&std::is_same_v<Score,uint16_t>&&c3::cache_blocked;
+ const bool compact=hybrid&&packed_layout.enabled();
+ std::vector<std::vector<uint32_t>> packed_buckets;
+#endif
+ if(use_bucket){cut=std::lower_bound(fb.begin(),fb.end(),bucket_size,[](const QPrime &q,unsigned p){return q.p<p;})-fb.begin(); 
+#ifdef CAFA_CORE_IV
+ if(compact)packed_buckets.resize((len+bucket_size-1)/bucket_size);else
+#endif
+ buckets.resize((len+bucket_size-1)/bucket_size);}
  auto weight_at=[&](unsigned j)->Score{
 #ifdef CAFA_CORE_III_NEXT
  if constexpr(std::is_same_v<Score,uint16_t>)return integer_weights[j];else return fb[j].logp;
@@ -296,7 +314,7 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #ifdef CAFA_CORE_IV
   if constexpr(std::is_same_v<Score,uint16_t>){
    const auto kernel=c4::active_kernel();
-   if(kernel!=c4::SieveKernel::scalar){
+   if(!hybrid&&kernel!=c4::SieveKernel::scalar){
     // Do not re-mark primes covered by the periodic wheel.
     for(;first_prime<cut&&fb[first_prime].p<=c4::simd_prime;++first_prime){
      const unsigned j=first_prime;
@@ -306,13 +324,53 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
   }
 #endif
  auto add=[&](unsigned j){unsigned p=fb[j].p;Score w=weight_at(j);for(unsigned r:{starts1[j],starts2[j]}){unsigned i=r;if(accum && p<len/4){for(;i+3*p<len;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}}for(;i<len;i+=p)inc(i,w);if(r1[j]==r2[j])break;}};
- auto fill_buckets=[&](){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
+ auto fill_buckets=[&](){
+#ifdef CAFA_CORE_IV
+ if(compact){
+  for(auto& v:packed_buckets)v.reserve(reserve_hits);
+  for(unsigned j=cut;j<F;++j)visit(j,[&](unsigned i){packed_buckets[i/bucket_size].push_back(packed_layout.encode(i,j));});
+  return;
+ }
+ if(hybrid)for(auto& v:buckets)v.reserve(reserve_hits);
+#endif
+ if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
  for(unsigned j=cut;j<F;++j)visit(j,[&](unsigned i){buckets[i/bucket_size].push_back({i,j});});};
+ auto visit_bucket=[&](unsigned bid,auto fn){
+#ifdef CAFA_CORE_IV
+ if(compact){const unsigned lo=bid*bucket_size;
+  for(uint32_t h:packed_buckets[bid])fn(lo+packed_layout.offset(h),packed_layout.index(h));
+  return;
+ }
+#endif
+ for(auto h:buckets[bid])fn(h.pos,h.j);
+ };
+ auto visit_all_buckets=[&](auto fn){
+#ifdef CAFA_CORE_IV
+ if(compact){for(unsigned bid=0;bid<packed_buckets.size();++bid)visit_bucket(bid,fn);return;}
+#endif
+ for(unsigned bid=0;bid<buckets.size();++bid)visit_bucket(bid,fn);
+ };
  bool blocked=false;
 #ifdef CAFA_CORE_III_NEXT
  if constexpr(std::is_same_v<Score,uint16_t>){
   if(c3::cache_blocked&&use_bucket){
    blocked=true;fill_buckets();
+#ifdef CAFA_CORE_IV
+   if(hybrid){
+    std::vector<c4::DirectMark> marks;marks.reserve(cut-first_prime);
+    unsigned split=0;
+    for(unsigned j=first_prime;j<cut;++j){
+     marks.push_back({fb[j].p,starts1[j],starts2[j],weight_at(j),r1[j]!=r2[j]});
+     if(fb[j].p<=c4::cache_small_prime)++split;
+    }
+    for(unsigned lo=0,bid=0;lo<len;lo+=bucket_size,++bid){
+     const unsigned hi=std::min(len,lo+bucket_size);
+     c4::mark_cache_block<PlainAdd>(logs.data(),lo,hi,c4::cache_inner,marks,split);
+     visit_bucket(bid,[&](unsigned pos,unsigned j){inc(pos,weight_at(j));});
+    }
+   }else
+#endif
+   {
    std::vector<unsigned> next1(starts1.begin(),starts1.begin()+cut),next2(starts2.begin(),starts2.begin()+cut);
    for(unsigned lo=0,bid=0;lo<len;lo+=bucket_size,++bid){
     unsigned hi=std::min(len,lo+bucket_size);
@@ -321,14 +379,15 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
      auto advance=[&](unsigned& start){unsigned i=start;for(;i+3*p<hi;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}for(;i<hi;i+=p)inc(i,w);start=i;};
      advance(next1[j]);if(r1[j]!=r2[j])advance(next2[j]);
     }
-    for(auto h:buckets[bid])inc(h.pos,weight_at(h.j));
+    visit_bucket(bid,[&](unsigned pos,unsigned j){inc(pos,weight_at(j));});
+   }
    }
   }
  }
 #endif
  if(!blocked){
   if(accum){for(unsigned j=first_prime;j<cut;++j)add(j);}else for(unsigned j=first_prime;j<cut;++j)visit(j,[&](unsigned i){inc(i,weight_at(j));});
-  if(use_bucket){fill_buckets();for(const auto& bucket:buckets)for(auto h:bucket)inc(h.pos,weight_at(h.j));}
+  if(use_bucket){fill_buckets();visit_all_buckets([&](unsigned pos,unsigned j){inc(pos,weight_at(j));});}
  }
 
  if(flags&8){ // exact roots for powers of two; A is odd
@@ -409,7 +468,7 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  if(r==starts1[j]||r==starts2[j])divide_hit(j,i);}continue;}
 #endif
  visit(j,[&](unsigned i){divide_hit(j,i);});}
- for(const auto& bucket:buckets)for(auto h:bucket)divide_hit(h.j,h.pos);
+ visit_all_buckets([&](unsigned pos,unsigned j){divide_hit(j,pos);});
  #ifdef CAFA_CORE_III
  divide_timer.stop();c3::Timer classify_timer(result.times,c3::classify);
 #endif
