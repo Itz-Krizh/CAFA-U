@@ -57,7 +57,10 @@ def design(count, seed):
     rest = [c for c in pool if c not in first]
     rng = random.Random(seed)
     rng.shuffle(rest)
-    result = [BASE] + first + rest
+    mixed = [replace(BASE,bound=1000000,half=131072,lp=64),
+             replace(BASE,bound=750000,poly=4000,lp=64,bias=-2),
+             replace(BASE,bound=1000000,half=32768,poly=4000,effort=128)]
+    result = [BASE] + first + mixed + rest
     while len(result) < count:
         c = Config(rng.choice([500000,750000,1000000,1500000,2000000]),
                    rng.choice([32768,65536,131072,262144]),
@@ -233,8 +236,8 @@ def main():
         if fatal:
             return 1
         shortlist=ranking(screening)[:a.finalists]
-        # Do not eliminate everything merely because the screening control
-        # failed; instead require a valid matched full-width experiment.
+        # A failed screening control cannot establish a matched speedup.
+        # Report no recommendation rather than ranking incomplete runs.
         if not shortlist:
             report={"accepted":False,"reason":"no completed matched screening pair"}
         else:
