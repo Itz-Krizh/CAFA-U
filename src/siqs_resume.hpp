@@ -3,6 +3,9 @@
 #endif
 #include "sparse_matrix.hpp"
 #include "siqs_yield.hpp"
+#ifdef CAFA_CORE_IV
+#include "c4_simd.hpp"
+#endif
 #ifdef CAFA_CORE_III
 #include "c3_profile.hpp"
 #endif
@@ -289,6 +292,18 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  if constexpr(std::is_same_v<Score,uint16_t>){
   if(c3::periodic_wheel)first_prime=c3::wheel_fill(logs.data(),len,prime_values,starts1,starts2,integer_weights,c3::wheel_prime);
  }
+#endif
+#ifdef CAFA_CORE_IV
+  if constexpr(std::is_same_v<Score,uint16_t>){
+   const auto kernel=c4::active_kernel();
+   if(kernel!=c4::SieveKernel::scalar){
+    // Do not re-mark primes covered by the periodic wheel.
+    for(;first_prime<cut&&fb[first_prime].p<=c4::simd_prime;++first_prime){
+     const unsigned j=first_prime;
+     c4::mark<PlainAdd>(kernel,logs.data(),len,fb[j].p,starts1[j],starts2[j],weight_at(j));
+    }
+   }
+  }
 #endif
  auto add=[&](unsigned j){unsigned p=fb[j].p;Score w=weight_at(j);for(unsigned r:{starts1[j],starts2[j]}){unsigned i=r;if(accum && p<len/4){for(;i+3*p<len;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}}for(;i<len;i+=p)inc(i,w);if(r1[j]==r2[j])break;}};
  auto fill_buckets=[&](){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
