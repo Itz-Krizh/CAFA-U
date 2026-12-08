@@ -4,9 +4,32 @@
 #define CAFA_CORE_IV 1
 #include "universal.cpp"
 #include <stdexcept>
+#include "c4_simd.hpp"
+#include <random>
 
 static void require(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
+template<bool Plain> static void test_marking(c4::SieveKernel kernel){
+ std::mt19937 rng(4212026);
+ for(unsigned p:{2u,3u,5u,7u,11u,13u,17u,19u,23u,29u,31u})
+  for(unsigned len:{0u,1u,15u,16u,17u,31u,32u,33u,127u,511u,512u,513u,4097u,131072u}){
+   for(unsigned trial=0;trial<4;++trial){
+    unsigned a=rng()%p,b=trial%2?a:rng()%p;
+    uint16_t w=uint16_t(rng());
+    std::vector<uint16_t> ref(len+4),actual;
+    for(auto& v:ref)v=uint16_t(rng());
+    actual=ref;
+    // Unaligned address and guard values on either side.
+    c4::scalar_mark<Plain>(ref.data()+1,len,p,a,b,w);
+    c4::mark<Plain>(kernel,actual.data()+1,len,p,a,b,w);
+    require(ref==actual,"SIMD marking score or bounds mismatch");
+   }
+  }
+}
 int main(){
+ if(c4::have_avx2()){test_marking<false>(c4::SieveKernel::avx2);test_marking<true>(c4::SieveKernel::avx2);}
+ if(c4::have_avx512()){test_marking<false>(c4::SieveKernel::avx512);test_marking<true>(c4::SieveKernel::avx512);}
+ std::cout<<"Core IV SIMD marking equality: AVX2="<<c4::have_avx2()<<", AVX512BW="<<c4::have_avx512()<<"\\n";
+
  c4::BaseSample baseline{1500000,57163,500000000,500,3000000};
  c4::BaseSample trials[]={{1125000,44000,500000000,600,2500000},
                            {750000,31000,500000000,30,100000}};
