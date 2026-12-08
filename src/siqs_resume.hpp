@@ -282,7 +282,11 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  struct Hit {unsigned pos,j;}; std::vector<std::vector<Hit>> buckets;
  unsigned cut=F;const bool use_bucket=bucket_size && accum!=2;
 #ifdef CAFA_CORE_IV
+#ifdef CAFA_CORE_III_NEXT
  const bool hybrid=cache_path&&std::is_same_v<Score,uint16_t>&&c3::cache_blocked;
+#else
+ const bool hybrid=false;
+#endif
  const bool compact=hybrid&&packed_layout.enabled();
  std::vector<std::vector<uint32_t>> packed_buckets;
 #endif
