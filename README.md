@@ -198,6 +198,10 @@ python3 benchmarks/core4_flint.py build-c4/cafa-c4 build-c4/flint-big \
   --bits 256 --small 128 --case 0 --threads 4 --timeout 150
 ```
 
+## 512-bit development results
+
+[Paired FLINT timings and the balanced GNFS trial](docs/CORE_IV_512.md).
+
 ## Verify
 
 ```sh
