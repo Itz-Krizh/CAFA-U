@@ -9,7 +9,8 @@ permissions:
 jobs:
   paired:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -20,13 +21,17 @@ jobs:
           - {bits: 512, small: 52, case: 0, timeout: 90}
           - {bits: 512, small: 256, case: 0, timeout: 90}
     steps:
+      - name: Install toolchain and FLINT
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential cmake libgmp-dev libflint-dev python3-sympy util-linux
+          dpkg-query -W libflint-dev
+          lscpu
       - uses: actions/checkout@v4
       - name: Build both competitors
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libgmp-dev libflint-dev python3-sympy
-          dpkg-query -W libflint-dev
-          lscpu
           git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
           git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
