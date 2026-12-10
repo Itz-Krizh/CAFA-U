@@ -1,0 +1,39 @@
+name: Core V 320-bit native control
+
+on:
+  push:
+    branches: [rc5/core-v]
+    paths: ['.github/workflows/core5-native-320.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the standard Core V entry point
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgmp-dev libecm1-dev python3-sympy
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout --detach 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_CORE_V=ON -DCAFA_GMP_ECM=ON \
+            -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa -j2
+          ./build/cafa-v --require-complete 8051
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+      - name: Time the incumbent SIQS route and verify any result
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import math
+          import sys
+          sys.path.insert(0, "benchmarks")
+          from core5_compare import primes, trial
+          expected = sorted(primes(320, 0))
+          trial("native", ["./build/cafa", "--threads", "4", str(math.prod(expected))],
+                expected, 660, 0)
+          PY
