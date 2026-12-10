@@ -1,0 +1,53 @@
+name: Core V GNFS experiment
+
+on:
+  push:
+    branches: [rc5/core-v]
+    paths: ['.github/workflows/core5-gnfs-experiment.yml', 'benchmarks/core5_gnfs_experiment.py']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  resume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-sympy
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-v-512-work
+          run-id: 48571276431
+          github-token: ${{ github.token }}
+          path: gnfs-resumed
+      - name: Resume the verified balanced 512-bit input with the stock parameters
+        run: /usr/bin/python3 benchmarks/core5_gnfs_experiment.py resumed-512 gnfs-resumed --seconds 900
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-v-resumed-512
+          path: gnfs-resumed/
+          compression-level: 1
+          retention-days: 30
+  pilots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        work: [compact-512, stock-320]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-sympy
+      - name: Exercise an independent polynomial search or GNFS crossover case
+        run: /usr/bin/python3 benchmarks/core5_gnfs_experiment.py "${{ matrix.work }}" gnfs-pilot --seconds 600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-v-${{ matrix.work }}
+          path: gnfs-pilot/report.json
+          if-no-files-found: error
+          retention-days: 30
