@@ -29,7 +29,7 @@ COMPACT_SEARCH = (
 )
 
 
-def pilot(n, root, seconds):
+def pilot(n, root, seconds, options=COMPACT_SEARCH):
     directory = root / str(n)
     directory.mkdir()
     name = "cafa-core5-compact"
@@ -39,7 +39,7 @@ def pilot(n, root, seconds):
         "--cpus=4", "--memory=8g", "--user", f"{os.getuid()}:{os.getgid()}",
         "-v", f"{directory}:/work",
         IMAGE, "cado-nfs.py", "--no-colors", "--nfs", "-t", "4", str(n),
-        "workdir=/work", *COMPACT_SEARCH,
+        "workdir=/work", *options,
     ]
     started = time.monotonic()
     factors = []
