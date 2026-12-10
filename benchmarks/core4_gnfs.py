@@ -37,8 +37,9 @@ def trial(engine, options, expected, timeout, workdir):
     n = math.prod(expected)
     token = uuid.uuid4().hex
     name = f"cafa-gnfs-{token}"
-    command = ["docker", "run", "--rm", "--network=none", "--cpus=4",
-               "--memory=8g", "--name", name, *options]
+    command = ["docker", "run", "--rm", "--network=none", "--hostname", "cafa-gnfs-local",
+               "--add-host", "cafa-gnfs-local:127.0.0.1",
+               "--cpus=4", "--memory=8g", "--name", name, *options]
     result = {"engine": engine, "bits": n.bit_length(), "n": str(n), "threads": 4}
     print(f"Starting {engine} on {n.bit_length()} bits", flush=True)
     start = time.monotonic()
@@ -98,10 +99,12 @@ def main():
         workdir = Path(directory).resolve()
         user = f"{os.getuid()}:{os.getgid()}"
         cado = trial("gnfs", ["--user", user, "-v", f"{workdir}:/work", args.cado_image,
-                              "cado-nfs.py", "--nfs", "-t", "4", n, "workdir=/work"],
+                              "cado-nfs.py", "--no-colors", "--nfs", "-t", "4", n, "workdir=/work"],
                      factors, args.timeout, workdir)
+    if cado["status"] == "engine_error":
+        raise SystemExit(1)
     flint = trial("flint", [args.flint_image, "4", n], factors, args.timeout, None)
-    if "engine_error" in (cado["status"], flint["status"]):
+    if flint["status"] == "engine_error":
         raise SystemExit(1)
     if cado["status"] == flint["status"] == "complete":
         print(json.dumps({"flint_over_gnfs_wall": flint["wall_s"] / cado["wall_s"]}))
