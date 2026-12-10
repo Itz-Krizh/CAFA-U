@@ -12,12 +12,17 @@ int main(int argc,char** argv){try{
  "standard"
 #endif
  ,checkpoint;std::vector<std::string> inputs;uint64_t rho=100000,pos=UINT64_MAX;unsigned bound=0,threads=0;bool require=false;
+#ifdef CAFA_RELEASE_CONTROLLER
+ bool profile_explicit=false;
+#endif
 #ifdef CAFA_CORE_III_LP
  c3::filter_probe=false;
 #endif
  for(int i=1;i<argc;++i){std::string a=argv[i];auto val=[&](){if(++i>=argc)throw std::invalid_argument("missing value for "+a);return std::string(argv[i]);};
  if(a=="--version"){std::cout<<
-#if defined(CAFA_CORE_IV)
+#if defined(CAFA_RELEASE_CONTROLLER)
+ "CAFA-U 0.9.0-rc1\n"
+#elif defined(CAFA_CORE_IV)
  "CAFA-U Core IV experimental 0.1 (parallel ECM extraction)\n"
 #elif defined(CAFA_CORE_III_LP)
  "CAFA-U Core III experimental 0.6 (large-prime parity basis)\n"
@@ -37,7 +42,9 @@ int main(int argc,char** argv){try{
  "CAFA-U 0.9.0-rc1\n"
 #endif
  ;return 0;}if(a=="--help"){std::cout<<
-#if defined(CAFA_CORE_IV)
+#if defined(CAFA_RELEASE_CONTROLLER)
+ "CAFA-U 0.9.0-rc1\nUsage: cafa [--profile auto|standard|balanced|extended]"
+#elif defined(CAFA_CORE_IV)
  "CAFA-U Core IV experimental 0.1; Usage: cafa-c4 [--c4-curves N] [--c4-stages N] [--c4-sieve] [--siqs-profile] [--profile auto|standard|balanced|extended]"
 #ifdef CAFA_HAVE_MSIQS
  " [--c4-msiqs]"
@@ -60,6 +67,7 @@ int main(int argc,char** argv){try{
  "CAFA-U 0.9.0-rc1\nUsage: cafa [--profile standard|balanced|extended]"
 #endif
  " [--threads N] [--rho-steps N] [--sieve-positions N] [--factor-base N] [--checkpoint DIR] [--require-complete] [N ...]\nNo N: read decimal integers from stdin. JSON Lines output. Input: 2 to 4096 bits (minimum integer 2).\nExit: 0 valid results; 1 engine error; 2 invalid input/options; 3 unresolved if --require-complete.\n";return 0;}
+#ifndef CAFA_RELEASE_CONTROLLER
  #ifdef CAFA_CORE_III
  if(a=="--siqs-profile"){c3::profile=true;continue;}
 #endif
@@ -114,7 +122,16 @@ int main(int argc,char** argv){try{
 #endif
  }
 #endif
- if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
+#endif
+ if(a=="--profile"){
+  profile=val();
+#ifdef CAFA_RELEASE_CONTROLLER
+  profile_explicit=true;
+#endif
+ }else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
+#ifdef CAFA_RELEASE_CONTROLLER
+ if(!profile_explicit&&!checkpoint.empty())profile="standard";
+#endif
  #ifdef CAFA_CORE_II
  controller_auto=profile=="auto";
  controller_explicit_bound=bound!=0;controller_explicit_positions=pos!=UINT64_MAX;
@@ -132,20 +149,32 @@ int main(int argc,char** argv){try{
 #ifdef CAFA_HAVE_MSIQS
  if(c4::use_msiqs&&(!controller_auto||bound||pos!=UINT64_MAX||c4::extended_sieve))
   throw std::invalid_argument("c4-msiqs requires auto profile without native sieve budgets");
+#ifdef CAFA_RELEASE_CONTROLLER
+ c4::use_msiqs=controller_auto&&!controller_explicit_bound&&!controller_explicit_positions;
+#endif
 #endif
  bool ext=profile=="extended";
  for(const char*k:{"CAFA_MEDIUM","CAFA_CHECKPOINT","CAFA_MATRIX_STATS","CAFA_THREADS","CAFA_OPT","CAFA_COLLECT_THREADS","CAFA_SPARSE_MATRIX","CAFA_BUCKET","CAFA_M","CAFA_LP","CAFA_SINGLE_LP","CAFA_SLACK","CAFA_ACCUM","CAFA_SIMD","CAFA_CO_SIMD"})unsetenv(k);
  setting_set("CAFA_OPT","33");setting_set("CAFA_M","65536");setting_set("CAFA_LP","32");setting_set("CAFA_SINGLE_LP","64");setting_set("CAFA_SLACK","0");setting_set("CAFA_COLLECT_THREADS",std::to_string(threads?threads:ext?4:1));setting_set("CAFA_THREADS","1");setting_set("CAFA_SPARSE_MATRIX","1");setting_set("CAFA_BUCKET",ext?"16384":"0");setting_set("CAFA_ACCUM",ext?"1":"0");setting_set("CAFA_SIMD","0");setting_set("CAFA_CO_SIMD","0");if(profile=="balanced")setting_set("CAFA_MEDIUM","2");
+#ifdef CAFA_RELEASE_CONTROLLER
+ const bool enhanced_profile=controller_auto;
+#else
+ constexpr bool enhanced_profile=true;
+#endif
 #ifdef CAFA_CORE_II
+ if(enhanced_profile){
  if(profile=="standard")setting_set("CAFA_MEDIUM","2");
  setting_set("CAFA_BUCKET","16384");setting_set("CAFA_ACCUM","1");
  setting_set("CAFA_COLLECT_THREADS",std::to_string(threads?threads:4));c2_auto_bound=bound==0&&!controller_auto;
+ }
 #endif
 #ifdef CAFA_CORE_III_NEXT
+ if(enhanced_profile){
  setting_set("CAFA_M",std::to_string(c3::half_interval));setting_set("CAFA_BUCKET",std::to_string(c3::bucket));
 #ifdef CAFA_CORE_III_FAST
  setting_set("CAFA_LP",std::to_string(c3::lp_multiplier));setting_set("CAFA_SINGLE_LP",std::to_string(c3::single_lp_multiplier));
 #endif
+ }
 #endif
 if(!checkpoint.empty())setting_set("CAFA_CHECKPOINT",checkpoint);
  qs_positions=pos!=UINT64_MAX?pos:ext?4500000000ULL:469762048ULL;qs_bound=bound?bound:ext?1000000:250000;qs_first=ext;qs_partial=true;siqs_on=2;ecm_bound=ext?0:10000;ecm_bound2=ext?0:100000;ecm_curves=ext?0:16;ecm_mode=policy=0;
@@ -181,6 +210,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
  if(controller_auto){std::cout<<",\"controller\":{\"mode\":\"auto\",\"native_calls\":"<<s.native<<",\"fermat_hits\":"<<s.fermat<<",\"pm1_hits\":"<<s.pm1<<",\"ecm_curves\":"<<s.curves<<",\"ecm_hits\":"<<s.ecm<<",\"attempts\":[";
  for(size_t i=0;i<controller_events.size();++i){const auto&e=controller_events[i];if(i)std::cout<<',';std::cout<<"{\"engine\":\""<<e.engine<<"\",\"bits\":"<<e.bits<<",\"budget\":"<<e.budget<<",\"factor_base\":"<<e.factor_base<<",\"positions\":"<<e.positions<<",\"relations\":"<<e.relations<<",\"factor_base_size\":"<<e.factor_base_size<<",\"projected_positions\":"<<e.projected_positions<<",\"progress_samples\":"<<e.progress_samples<<",\"stop_reason\":\""<<e.stop_reason<<"\",\"elapsed_us\":"<<e.elapsed_us<<",\"hit\":"<<(e.hit?"true":"false")<<'}';}std::cout<<"]}";}
 #endif
+#ifndef CAFA_RELEASE_CONTROLLER
  #ifdef CAFA_CORE_III
  if(c3::profile)c3::write(std::cout);
 #endif
@@ -207,6 +237,7 @@ auto start=std::chrono::steady_clock::now();auto out=universal(n,rho,true,s);aut
 #endif
  #ifdef CAFA_CORE_IV
  std::cout<<",\"core4\":{\"campaigns\":"<<c4::campaigns<<",\"curves_completed\":"<<c4::curves_completed<<",\"curve_ops\":"<<c4::curve_ops<<",\"stage2_success\":"<<c4::stage2_success<<",\"ecm_ns\":"<<c4::ecm_ns<<",\"curves_per_stage\":"<<c4::curves_per_stage<<",\"stages\":"<<c4::stages<<",\"extended_sieve\":"<<(c4::extended_sieve?"true":"false")<<'}';
+#endif
 #endif
  std::cout<<"}\n";};
  if(inputs.empty()){std::string t;while(std::cin>>t)run(t);if(std::cin.bad())throw std::runtime_error("stdin read failure");}else for(auto&t:inputs)run(t);return require&&!all?3:0;

@@ -34,6 +34,9 @@ Z rho_big(const Z&n,uint64_t budget,bool use_chunks,Stats&s){gmp_randclass rand(
 #pragma GCC push_options
 #pragma GCC optimize ("O2")
 #endif
+#ifdef CAFA_RELEASE_CONTROLLER
+#include "siqs_resume_legacy.hpp"
+#endif
 #include "siqs_resume.hpp"
 #ifdef CAFA_TUNED
 #pragma GCC pop_options
@@ -41,17 +44,29 @@ Z rho_big(const Z&n,uint64_t budget,bool use_chunks,Stats&s){gmp_randclass rand(
 int siqs_on=0;
 #ifdef CAFA_CORE_II
 bool c2_auto_bound=false;
+static bool controller_auto=false;
 #endif
 Z sieve_dispatch(const Z&n,uint64_t pos,unsigned bound,QSStats&s,bool partial){
 #ifdef CAFA_CORE_II
- if(siqs_on==2&&width(n)>144&&std::getenv("CAFA_COLLECT_THREADS")){
+ if(
+#ifdef CAFA_RELEASE_CONTROLLER
+    controller_auto &&
+#endif
+    siqs_on==2&&width(n)>144&&std::getenv("CAFA_COLLECT_THREADS")){
  if(c2_auto_bound&&width(n)>160&&width(n)<=196&&bound>80000&&!std::getenv("CAFA_CHECKPOINT")){
   Z g=siqs_resumable(n,std::min<uint64_t>(pos,UINT64_C(805306368)),80000,s,partial,true);if(proper(g,n))return g;
  }
  return siqs_resumable(n,pos,bound,s,partial,true);
  }
 #endif
-if(siqs_on==2&&width(n)>160&&(std::getenv("CAFA_CHECKPOINT")||std::getenv("CAFA_COLLECT_THREADS")))return siqs_resumable(n,pos,bound,s,partial,true);if(pos>2000000000ULL)pos=2000000000ULL;return siqs_on?siqs_factor(n,pos,bound,s,partial,siqs_on==2):qs_factor(n,pos,bound,s,partial);}
+ if(siqs_on==2&&width(n)>160&&(std::getenv("CAFA_CHECKPOINT")||std::getenv("CAFA_COLLECT_THREADS"))){
+#ifdef CAFA_RELEASE_CONTROLLER
+  return siqs_resumable_legacy(n,pos,bound,s,partial,true);
+#else
+  return siqs_resumable(n,pos,bound,s,partial,true);
+#endif
+ }
+ if(pos>2000000000ULL)pos=2000000000ULL;return siqs_on?siqs_factor(n,pos,bound,s,partial,siqs_on==2):qs_factor(n,pos,bound,s,partial);}
 uint64_t qs_positions=0;unsigned qs_bound=0;bool qs_first=false,qs_partial=true;
 std::array<unsigned,3> action_counts{};
 #include "probability.hpp"
@@ -67,7 +82,9 @@ Z scheduled_ecm(const Z&v,Stats&s){
 #include "controller.hpp"
 #endif
 std::vector<Piece> universal(Z n,uint64_t budget,bool use_chunks,Stats&s){std::vector<Piece> out;std::vector<Z> todo{n};while(!todo.empty()){Z v=todo.back();todo.pop_back();if(v==1)continue;if(width(v)<=64){++s.native;for(U p:factor10<2,32,3>(v.get_ui(),1))out.push_back({Z((unsigned long)p),2});continue;}for(auto p:primes_small()){while(mpz_divisible_ui_p(v.get_mpz_t(),p)){out.push_back({Z(p),2});v/=p;}}if(v==1)continue;if(width(v)<=64){todo.push_back(v);continue;}int pr=mpz_probab_prime_p(v.get_mpz_t(),40);if(pr){out.push_back({v,pr});continue;}Z d=0;if(mpz_perfect_power_p(v.get_mpz_t())){for(unsigned long e=2;e<=width(v);++e){if(mpz_root(d.get_mpz_t(),v.get_mpz_t(),e)){break;}d=0;}}if(!proper(d,v)){
-#ifdef CAFA_CORE_II
+#ifdef CAFA_RELEASE_CONTROLLER
+ d=controller_auto?c2_fermat(v):fermat_big(v);
+#elif defined(CAFA_CORE_II)
  d=c2_fermat(v);
 #else
  d=fermat_big(v);
@@ -84,7 +101,7 @@ if(!proper(d,v)&&std::getenv("CAFA_MEDIUM")&&siqs_on==2&&qs_positions&&width(v)>
  d=rho_big(v,std::min<uint64_t>(budget,s.steps+(cautious?32768:8192)),use_chunks,s);
  if(cautious&&!proper(d,v)&&ecm_bound&&ecm_curves&&policy==0&&b>100){d=ecm_search(v,ecm_bound,ecm_bound2,std::min(ecm_curves,2u),ecm_mode,s);if(proper(d,v))++s.ecm;}
  if(cautious&&b>148){bound=120000;cap=100663296;
-#ifdef CAFA_CORE_II
+#if defined(CAFA_CORE_II) && !defined(CAFA_RELEASE_CONTROLLER)
  bound=22000;
 #endif
 }

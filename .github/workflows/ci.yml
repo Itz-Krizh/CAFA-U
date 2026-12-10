@@ -40,3 +40,40 @@ jobs:
           /usr/bin/python3 benchmarks/core3_math_compare.py --build build-lanczos --threads 4 --runs 1
           ctest --test-dir build-lanczos -R c3-lp --output-on-failure
           /usr/bin/python3 benchmarks/core3_lp_compare.py --build build-lanczos --threads 4 --runs 1 --input 3
+  release-command:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [native, msiqs]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake libgmp-dev python3-sympy
+      - name: Build and install the public command
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          args=()
+          if [[ "$BACKEND" == msiqs ]]; then
+            git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+            git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+            args+=("-DCAFA_MSIQS_SOURCE=$RUNNER_TEMP/msiqs")
+          fi
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release "${args[@]}"
+          cmake --build build-release --target cafa -j2
+          cmake --install build-release --prefix "$RUNNER_TEMP/release"
+      - name: Verify automatic dispatch and explicit profiles
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          /usr/bin/python3 tests/release_controller_test.py "$RUNNER_TEMP/release/bin/cafa" "$BACKEND"
+          /usr/bin/python3 tests/verify.py "$RUNNER_TEMP/release/bin/cafa" --quick
+      - name: Resume a checkpoint seeded by the prior public command
+        if: matrix.backend == 'native'
+        run: |
+          git fetch --depth=1 origin e6d8e15beb40cb055999fa327ba570bd6fab355f
+          git worktree add --detach "$RUNNER_TEMP/legacy" e6d8e15beb40cb055999fa327ba570bd6fab355f
+          cmake -S "$RUNNER_TEMP/legacy" -B "$RUNNER_TEMP/legacy-build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/legacy-build" --target cafa -j2
+          /usr/bin/python3 tests/checkpoint.py "$RUNNER_TEMP/release/bin/cafa" "$RUNNER_TEMP/legacy-build/cafa"

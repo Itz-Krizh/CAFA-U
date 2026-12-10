@@ -10,7 +10,7 @@ struct ControllerEvent {
  unsigned factor_base_size=0,progress_samples=0;
  const char* stop_reason="";
 };
-static bool controller_auto=false, controller_explicit_bound=false, controller_explicit_positions=false;
+static bool controller_explicit_bound=false, controller_explicit_positions=false;
 static std::vector<ControllerEvent> controller_events;
 static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  const unsigned bits=width(v);
@@ -63,6 +63,11 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  // Preserve the 256-bit dispatch ceiling. Position budget is shared by
  // both sieve stages for this residual, rather than reset for each stage.
  uint64_t remaining=qs_positions;
+#ifdef CAFA_RELEASE_CONTROLLER
+ // Give the native fallback enough room for a balanced 256-bit search.
+ if(bits>224&&bits<=256&&!controller_explicit_bound&&!controller_explicit_positions)
+  remaining=48000000000ULL;
+#endif
  if(!controller_explicit_positions&&bits<=160)remaining=std::min<uint64_t>(remaining,469762048);
  unsigned first=bits<=100?3000:bits<=116?6000:bits<=132?10000:bits<=148?25000:bits<=160?22000:bits<=196?80000:1000000;
  uint64_t cap=bits<=100?4194304:bits<=116?8388608:bits<=132?16777216:bits<=148?33554432:bits<=160?100663296:bits<=196?805306368:remaining;

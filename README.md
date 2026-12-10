@@ -23,8 +23,17 @@ Windows users can try an Ubuntu WSL2 environment. Native Windows and WSL2 builds
 
 ## Usage
 
+Run `cafa <number>` to let the release controller choose an engine for each
+remaining composite. The controller uses the native 64-bit core, bounded
+quick checks, size-tiered ECM and SIQS. A build with msiqs selects it
+automatically for 225–256-bit composites when no explicit sieve budgets
+were supplied. Builds without msiqs use native SIQS in that range. Above
+256 bits, automatic mode uses bounded ECM to look for a smaller factor and
+may report an unresolved cofactor.
+
 ```sh
-./build/cafa 91 8051 1000000016000000063
+./build/cafa 1000000016000000063
+./build/cafa 91 8051
 printf '91\n8051\n' | ./build/cafa
 ./build/cafa --profile balanced 8051
 ./build/cafa --help
@@ -34,13 +43,17 @@ Each input produces one JSON Lines record. Integer values are strings to preserv
 
 | Profile | Purpose | Default rho steps | Default sieve positions | Factor base bound | Collector workers |
 |---|---|---:|---:|---:|---:|
+| auto (default) | Selects engines from the size and split history of the remaining composite | 100,000 | Size-tiered | Size-tiered | 4 |
 | standard | General evaluation; original scheduler | 100,000 | 469,762,048 | 250,000 | 1 |
 | balanced | Experimental medium-size adaptive SIQS path; original fallback | 100,000 | 469,762,048 | 250,000 | 1 |
 | extended | Experimental larger balanced composites; SIQS-oriented; ECM disabled | 100,000 | 4,500,000,000 | 1,000,000 | 4 |
 
-Native inputs use the same V10 core in every profile. `--threads 1..16` controls large SIQS collection (>160-bit residuals); it is not a promise of proportional speedup. `--rho-steps`, `--sieve-positions`, `--factor-base` override their respective defaults. The rho step setting applies to the multiprecision rho search, not the native core. Sieve budgets are per search (smaller non-resumable searches are capped at 2 billion positions); fallback or recursively split residuals may perform more work. Neither these settings nor the profiles impose a strict elapsed-time or memory limit. Use a process-level timeout and resource limits for unattended jobs. A value of zero for sieve positions disables SIQS. Explicit CLI settings replace the historical CAFA_* environment switches for the public CLI. Experimental compiler and cofactor paths are not selected by default.
+Native inputs use the same V10 core in every profile. `--threads 1..16` controls parallel sieving and the Core IV ECM campaign. `--rho-steps`, `--sieve-positions`, `--factor-base` override their respective defaults. The rho step setting applies to the multiprecision rho search, not the native core. Sieve budgets are per search (smaller non-resumable searches are capped at 2 billion positions); fallback or recursively split residuals may perform more work. Neither these settings nor the profiles impose a strict elapsed-time or memory limit. Use a process-level timeout and resource limits for unattended jobs. A value of zero for sieve positions disables SIQS. Explicit CLI settings replace the historical CAFA_* environment switches for the public CLI. Experimental compiler and cofactor paths are not selected by default.
 
-For a large SIQS search, `--checkpoint DIR` enables a local journal. Resume with the same input, polynomial settings and factor-base bound, increasing `--sieve-positions` if necessary. Checkpoint directories can be large; use a trusted local directory, not untrusted downloaded journal files. This is a relation journal, not a snapshot of every engine, and is not guaranteed safe against power loss. See the checkpoint test for a bounded reproduction.
+For a large SIQS search, `--checkpoint DIR` enables a local journal and
+selects the original standard profile if no profile was specified. Use
+`--profile extended` to resume a checkpoint originally created in extended
+mode. Auto mode does not support checkpoints. Resume with the same input, polynomial settings and factor-base bound, increasing `--sieve-positions` if necessary. Checkpoint directories can be large; use a trusted local directory, not untrusted downloaded journal files. This is a relation journal, not a snapshot of every engine, and is not guaranteed safe against power loss. See the checkpoint test for a bounded reproduction.
 
 ## Output contract (candidate)
 
@@ -54,14 +67,17 @@ The elapsed time above is illustrative. Statuses are `complete_proven`, `complet
 
 Core IV can use the optional threaded [msiqs](https://github.com/danaj/msiqs)
 backend by Dana Jacobsen, which is MIT licensed. Build it from a local checkout
-of the pinned source and pass `--c4-msiqs` to select it.
+of the pinned source. The public `cafa` command selects this backend in auto
+mode. The experimental `cafa-c4` command accepts `--c4-msiqs` for explicit
+benchmarking.
 
 ```sh
 git clone https://github.com/danaj/msiqs.git ../msiqs
 git -C ../msiqs checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
 cmake -S . -B build-c4 -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON \
   -DCAFA_MSIQS_SOURCE="$(realpath ../msiqs)"
-cmake --build build-c4 --target cafa-c4 -j4
+cmake --build build-c4 --target cafa cafa-c4 -j4
+./build-c4/cafa 91151177694579970249346364269375506621101112220719073094319228574114791839827
 python3 benchmarks/core4_balanced.py build-c4/cafa-c4 --threads 4 --cases 5 --limit 30
 ```
 
@@ -70,8 +86,7 @@ The benchmark requires Python and SymPy. It generates five independent
 the generated pairs and checks each process's wall time against the requested
 limit. The build and benchmark run on Linux x86-64.
 
-For individual inputs, use `cafa-c4 --c4-msiqs --threads 4 --require-complete N`.
-The optional backend handles 225–256-bit composite residues in the auto
+For individual inputs, use `cafa N`. The optional backend handles 225–256-bit composite residues in the auto
 profile. Core IV checks the returned partition exactly and processes the
 divisors through its existing recursive factorization path. If msiqs returns
 the input unsplit, Core IV tries its native search. Native sieve factor-base
