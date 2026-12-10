@@ -47,3 +47,34 @@ jobs:
                   if record["status"] != "complete":
                       raise RuntimeError(f"expected a completed {width}-bit extraction")
           PY
+
+  gnfs-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-sympy
+      - name: Verify CADO-NFS returns the expected exact factors
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import json
+          import subprocess
+          import sys
+          import tempfile
+          import time
+          from pathlib import Path
+          from sympy import nextprime
+          sys.path.insert(0, "src")
+          from cafa_v import IMAGE, gnfs_split
+
+          subprocess.run(["docker", "pull", IMAGE], check=True)
+          p = int(nextprime((1 << 80) - 83742581412713))
+          q = int(nextprime((1 << 80) - 299164052824337))
+          with tempfile.TemporaryDirectory() as directory:
+              factors, event = gnfs_split(p * q, 4, time.monotonic() + 90, Path(directory))
+          assert factors == sorted((p, q)), event
+          print(json.dumps({"verified": True, "bits": (p * q).bit_length(),
+                            "wall_s": event["wall_s"]}))
+          PY
