@@ -1,0 +1,39 @@
+name: Balanced 512-bit GNFS feasibility
+on:
+  push:
+    branches: [rc4/512-flint]
+    paths: ['benchmarks/core4_gnfs.py', '.github/workflows/512-gnfs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        bits: [320, 512]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare the GNFS and FLINT executables
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-sympy
+          docker pull registry.gitlab.com/cado-nfs/cado-nfs/factoring-full
+          cado_image=$(docker image inspect --format '{{index .RepoDigests 0}}' registry.gitlab.com/cado-nfs/cado-nfs/factoring-full)
+          printf 'CADO_IMAGE=%s\n' "$cado_image" >> "$GITHUB_ENV"
+          echo "CADO image: $cado_image"
+          docker build -t cafa-flint-36 -f - . <<'DOCKER'
+          FROM ubuntu:stonking-20261117.1
+          RUN apt-get update && apt-get install -y --no-install-recommends g++ libgmp-dev libflint-dev=3.6.0-2
+          COPY benchmarks/flint_big_bench.cpp /tmp/
+          RUN c++ -O3 -std=c++20 /tmp/flint_big_bench.cpp -o /usr/local/bin/flint-big -lflint -lgmp
+          ENTRYPOINT ["/usr/local/bin/flint-big"]
+          DOCKER
+      - name: Attempt both factorizations with equal resource limits
+        env:
+          BITS: ${{ matrix.bits }}
+        run: |
+          /usr/bin/python3 benchmarks/core4_gnfs.py --bits "$BITS" --cado-image "$CADO_IMAGE" \
+            --flint-image cafa-flint-36 --timeout 180
