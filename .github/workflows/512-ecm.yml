@@ -1,0 +1,76 @@
+name: 512-bit ECM versus FLINT
+on:
+  push:
+    branches: [rc4/512-flint]
+    paths: ['src/**', 'CMakeLists.txt', 'benchmarks/core4_flint.py', '.github/workflows/512-ecm.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 8
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential cmake libgmp-dev libecm1-dev "libflint-dev=3.6.0-2"
+          dpkg-query -W libflint-dev libecm1-dev
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: c44b7856287b5d8f36c36dcc0b0f6206dfa73cd2
+          path: frozen
+      - name: Build portable competitors
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_GMP_ECM=ON
+          cmake -S frozen -B build-frozen -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target cafa -j2
+          cmake --build build-frozen --target cafa -j2
+          mkdir -p competitors
+          cp build/cafa competitors/cafa
+          cp build-frozen/cafa competitors/cafa-frozen
+          c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o competitors/flint-big -lflint -lgmp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ecm-512-competitors
+          path: competitors/
+          if-no-files-found: error
+  paired:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        bits: [44, 52, 60]
+        shard: [0, 1, 2]
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3-sympy libgmpxx4ldbl libgomp1 libecm1 "libflint-dev=3.6.0-2" util-linux
+          lscpu
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ecm-512-competitors
+          path: competitors
+      - name: Test the same inputs with both Core IV builds and FLINT
+        env:
+          FACTOR_BITS: ${{ matrix.bits }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x competitors/*
+          for case in "$((SHARD * 2 + 1))" "$((SHARD * 2 + 2))"; do
+            /usr/bin/python3 benchmarks/core4_flint.py competitors/cafa competitors/flint-big \
+              --baseline competitors/cafa-frozen --bits 512 --small "$FACTOR_BITS" \
+              --case "$case" --threads 4 --timeout 45
+          done
+          if [[ "$FACTOR_BITS" == 52 && "$SHARD" == 0 ]]; then
+            for round in 0 1 2; do
+              /usr/bin/python3 benchmarks/core4_flint.py competitors/cafa competitors/flint-big \
+                --baseline competitors/cafa-frozen --bits 512 --small 52 \
+                --case 0 --round "$round" --threads 4 --timeout 45
+            done
+          fi

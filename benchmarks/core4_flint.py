@@ -31,7 +31,7 @@ def run(engine, command, expected, args):
     start = time.monotonic()
     record = {"engine": engine, "bits": args.bits,
               "small_factor_bits": expected[0].bit_length(), "case": args.case,
-              "threads": args.threads, "n": str(math.prod(expected))}
+              "threads": args.threads, "round": args.round, "n": str(math.prod(expected))}
     try:
         process = subprocess.run(command, capture_output=True, text=True, timeout=args.timeout)
     except subprocess.TimeoutExpired:
@@ -42,7 +42,7 @@ def run(engine, command, expected, args):
     if process.returncode:
         raise RuntimeError(f"{engine} exited {process.returncode}: {process.stderr}")
     result = json.loads(process.stdout)
-    if engine == "core4":
+    if engine != "flint":
         values = sorted(int(factor["value"]) for factor in result["factors"])
         complete = result["status"] in ("complete_proven", "complete_probable")
         attempts = result["controller"]["attempts"]
@@ -67,8 +67,10 @@ def main():
     parser.add_argument("core4", type=Path)
     parser.add_argument("flint", type=Path)
     parser.add_argument("--bits", type=int, choices=(256, 512), required=True)
-    parser.add_argument("--small", type=int, choices=(52, 128, 256), required=True)
+    parser.add_argument("--small", type=int, choices=(44, 52, 60, 128, 256), required=True)
     parser.add_argument("--case", type=int, default=0)
+    parser.add_argument("--baseline", type=Path, help="Optional v0.9.0 cafa for 512-bit comparisons")
+    parser.add_argument("--round", type=int, default=0)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--timeout", type=float, default=150)
     args = parser.parse_args()
@@ -84,8 +86,12 @@ def main():
         core4_command.append("--c4-msiqs")
     engines = [("core4", [*core4_command, n]),
                ("flint", [str(args.flint.resolve()), threads, n])]
-    if args.case % 2:
-        engines.reverse()
+    if args.baseline:
+        if args.bits != 512:
+            parser.error("--baseline requires 512-bit inputs")
+        engines.append(("core4_baseline", [str(args.baseline.resolve()), "--threads", threads, n]))
+    shift = (args.case + args.round) % len(engines)
+    engines = engines[shift:] + engines[:shift]
     results = {name: run(name, command, expected, args) for name, command in engines}
     if all(result["status"] == "complete" for result in results.values()):
         print(json.dumps({"flint_over_core4_wall": results["flint"]["wall_s"] /

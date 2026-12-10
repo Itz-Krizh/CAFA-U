@@ -32,12 +32,21 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
  #ifdef CAFA_CORE_IV
  if(bits>256){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
+#ifdef CAFA_HAVE_GMP_ECM
+  for(unsigned i=0;i<c4::stages;++i){
+   auto stage=c4::gmp_schedule[i];unsigned count=c4::curves_per_stage*(i+1);
+   Z d=attempt("c4_gmp_ecm",count,stage.b1,[&]{return c4::gmp_campaign(v,stage,count,offset,threads,s);});
+   offset+=count;
+   if(proper(d,v)){++s.ecm;return d;}
+  }
+#else
   for(unsigned i=0;i<c4::stages;++i){
    auto stage=c4::schedule[i];unsigned count=c4::curves_per_stage;
    Z d=attempt("c4_ecm",count,stage.b1,[&]{return c4::campaign(v,stage,count,offset,threads,s);});
    offset+=count;
    if(proper(d,v)){++s.ecm;return d;}
   }
+#endif
   // Experimental extension only with explicit work and factor-base
   // budgets; failure remains unresolved, never reported as prime.
   if(c4::extended_sieve&&bits<=288&&controller_explicit_bound&&controller_explicit_positions&&qs_positions){
