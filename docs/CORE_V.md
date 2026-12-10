@@ -34,6 +34,30 @@ inputs remain open.
 - [Earlier balanced comparison](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48569770751)
 - [CADO-NFS exact-factor smoke test, 200 bits](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48572732827/job/149244879798)
 
+## GNFS follow-up
+
+The follow-up used the same balanced 320- and 512-bit inputs as above on
+four-thread GitHub-hosted runners. It called the GNFS backend directly to
+measure that stage. The two 512-bit trials ran in separate jobs with
+different budgets, so their phase progress is an experimental comparison.
+
+| Input and route | Observed result |
+| --- | --- |
+| Balanced 320-bit, stock GNFS from scratch | Both factors verified in 574.45 s |
+| Balanced 512-bit, shorter polynomial search from scratch | Completed size optimization and processed one of four root-optimization work units in 600 s. Best observed Murphy E was 2.740e-7. |
+| Balanced 512-bit, stock GNFS from the saved checkpoint | Resumed snapshot 1 and saved snapshot 2 after a further 900 s. No first-phase work unit completed during this run. |
+
+The compact search reduced the leading-coefficient search range and per-task
+effort. It remained in polynomial selection at the cutoff, so the sieving
+yield and effect on total factoring time are unknown. The 320-bit result uses
+a longer budget than the earlier FLINT trial. That trial reached its cutoff
+at 240 s.
+
+- [GNFS follow-up run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026)
+- [Verified 320-bit report](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16438579991)
+- [Compact polynomial search report](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16438188236)
+- [Updated stock 512-bit checkpoint](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16441030216)
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
@@ -67,7 +91,7 @@ N=807920713508635874610679373000351563625706114619451283001707935938816164936945
 ./build/cafa-v --threads 4 --timeout 3600 --workdir "$HOME/cafa-v-work" "$N"
 ```
 
-To use the [saved GitHub Actions checkpoint](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48571276431/artifacts/16418677725), extract its contents into `cafa-v-work`. The extracted directory directly inside `cafa-v-work` should be named after the decimal composite.
+To use the [updated GitHub Actions checkpoint](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16441030216), extract its contents into `cafa-v-work`. The extracted directory directly inside `cafa-v-work` should be named after the decimal composite.
 
 Core V reports `unresolved` in its JSON if it runs out of time. Pass
 `--require-complete` to also get a nonzero exit status in that case. The
