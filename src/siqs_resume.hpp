@@ -198,14 +198,17 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  const unsigned bucket_size=setting("CAFA_BUCKET",0); if(bucket_size && (bucket_size<1024 || bucket_size>65536 || (bucket_size&(bucket_size-1))))throw std::invalid_argument("bucket size must be power of two 1024..65536");
  const unsigned accum=setting("CAFA_ACCUM",0); if(accum>3)throw std::invalid_argument("CAFA_ACCUM 0..3");
 #ifdef CAFA_CORE_IV
- // Mark short integer score intervals directly, without storing bucket hits.
- const bool direct_sieve=c3::integer_sieve && width(original)>224 && M<=65536;
+ // Mark short integer score intervals as bucket hits are recorded.
+ // Trial division still consumes the recorded hits.
+ const bool direct_mark=c3::integer_sieve && width(original)>224 && M<=65536;
  std::vector<std::array<unsigned,2>> lift_inverses;
  for(const QPrime& q : fb) {
   if(q.p>257) break;
   const unsigned d1=2*q.r1%q.p, d2=2*q.r2%q.p;
   lift_inverses.push_back({d1?spow(d1,q.p-2,q.p):0, d2?spow(d2,q.p-2,q.p):0});
  }
+#else
+ constexpr bool direct_mark=false;
 #endif
  std::vector<unsigned> mmod(F);for(unsigned j=0;j<F;++j)mmod[j]=M%fb[j].p;
  #ifdef CAFA_CORE_III
@@ -271,11 +274,7 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 
 std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(unsigned j=0;j<F;++j){unsigned p=fb[j].p;if(accum){unsigned a=r1[j]+mmod[j],b=r2[j]+mmod[j];starts1[j]=a>=p?a-p:a;starts2[j]=b>=p?b-p:b;}else{starts1[j]=(r1[j]+M%p)%p;starts2[j]=(r2[j]+M%p)%p;}}auto visit=[&](unsigned j,auto fun){unsigned p=fb[j].p;for(unsigned r:{starts1[j],starts2[j]}){for(unsigned i=r;i<len;i+=p)fun(i);if(r1[j]==r2[j])break;}};
  struct Hit {unsigned pos,j;}; std::vector<std::vector<Hit>> buckets;
- unsigned cut=F;const bool use_bucket=bucket_size && accum!=2
-#ifdef CAFA_CORE_IV
-  && !direct_sieve
-#endif
- ;
+ unsigned cut=F;const bool use_bucket=bucket_size && accum!=2;
  if(use_bucket){cut=std::lower_bound(fb.begin(),fb.end(),bucket_size,[](const QPrime &q,unsigned p){return q.p<p;})-fb.begin();buckets.resize((len+bucket_size-1)/bucket_size);}
  auto weight_at=[&](unsigned j)->Score{
 #ifdef CAFA_CORE_III_NEXT
@@ -298,13 +297,20 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  }
 #endif
  auto add=[&](unsigned j){unsigned p=fb[j].p;Score w=weight_at(j);for(unsigned r:{starts1[j],starts2[j]}){unsigned i=r;if(accum && p<len/4){for(;i+3*p<len;i+=4*p){inc(i,w);inc(i+p,w);inc(i+2*p,w);inc(i+3*p,w);}}for(;i<len;i+=p)inc(i,w);if(r1[j]==r2[j])break;}};
- auto fill_buckets=[&](){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
- for(unsigned j=cut;j<F;++j)visit(j,[&](unsigned i){buckets[i/bucket_size].push_back({i,j});});};
+ auto fill_buckets=[&](bool mark){if(accum==3){for(auto&v:buckets)v.reserve((F-cut)*2ull*bucket_size/len/4+128);}
+  for(unsigned j=cut;j<F;++j){
+   const Score w=mark?weight_at(j):Score{};
+   visit(j,[&](unsigned i){
+    buckets[i/bucket_size].push_back({i,j});
+    if(mark)inc(i,w);
+   });
+  }
+ };
  bool blocked=false;
 #ifdef CAFA_CORE_III_NEXT
  if constexpr(std::is_same_v<Score,uint16_t>){
-  if(c3::cache_blocked&&use_bucket){
-   blocked=true;fill_buckets();
+  if(c3::cache_blocked&&use_bucket&&!direct_mark){
+   blocked=true;fill_buckets(false);
    std::vector<unsigned> next1(starts1.begin(),starts1.begin()+cut),next2(starts2.begin(),starts2.begin()+cut);
    for(unsigned lo=0,bid=0;lo<len;lo+=bucket_size,++bid){
     unsigned hi=std::min(len,lo+bucket_size);
@@ -320,7 +326,10 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #endif
  if(!blocked){
   if(accum){for(unsigned j=first_prime;j<cut;++j)add(j);}else for(unsigned j=first_prime;j<cut;++j)visit(j,[&](unsigned i){inc(i,weight_at(j));});
-  if(use_bucket){fill_buckets();for(const auto& bucket:buckets)for(auto h:bucket)inc(h.pos,weight_at(h.j));}
+  if(use_bucket){
+   fill_buckets(direct_mark);
+   if(!direct_mark)for(const auto& bucket:buckets)for(auto h:bucket)inc(h.pos,weight_at(h.j));
+  }
  }
 
  if(flags&8){ // exact roots for powers of two; A is odd
