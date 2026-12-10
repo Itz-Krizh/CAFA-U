@@ -79,6 +79,37 @@ and position overrides are incompatible with this option. The msiqs attempt
 has its own work limits and reports elapsed time in the controller telemetry.
 Use a process-level timeout if you need a hard limit on an individual search.
 
+## Core IV vs FLINT 3.6
+
+On three balanced 256-bit semiprimes, Core IV with the optional msiqs backend
+was 4.51–6.88× faster than FLINT. FLINT was 3.69× faster on the 512-bit
+semiprime with a 52-bit factor. Neither engine completed the balanced
+512-bit case within the benchmark budget.
+[GitHub Actions run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48499867025)
+
+| Input bits | Factor sizes (bits) | Case | Runner CPU | Core IV | FLINT 3.6 | Faster engine |
+| ---: | :--- | ---: | :--- | ---: | ---: | :--- |
+| 256 | 128 × 128 | 0 | Xeon 6975P-C | 12.07 s | 83.02 s | Core IV 6.88× |
+| 256 | 128 × 128 | 1 | EPYC 7763 | 15.82 s | 71.39 s | Core IV 4.51× |
+| 256 | 128 × 128 | 2 | EPYC 7763 | 14.79 s | 73.96 s | Core IV 5.00× |
+| 512 | 52 × 460 | 0 | Xeon 6975P-C | 2.28 s | 0.62 s | FLINT 3.69× |
+| 512 | 256 × 256 | 0 | Xeon 6975P-C | Unresolved after 5.53 s | Timed out at 90 s | No completed factorization |
+
+Each pair used the same synthetic input and four threads on the same Linux
+runner. Times measure process wall time. Core IV was built with
+`CAFA_NATIVE=ON` and used native ECM on the 512-bit cases. FLINT used
+Ubuntu's `libflint-dev` package, version `3.6.0-2`. The benchmark checked
+that each completed result matched both generated factors.
+
+With the Core IV build above and `libflint-dev` installed, compile the
+FLINT driver and reproduce the first case.
+
+```sh
+c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o build-c4/flint-big -lflint -lgmp
+python3 benchmarks/core4_flint.py build-c4/cafa-c4 build-c4/flint-big \
+  --bits 256 --small 128 --case 0 --threads 4 --timeout 150
+```
+
 ## Verify
 
 ```sh
