@@ -1,0 +1,43 @@
+name: Core IV versus FLINT
+on:
+  push:
+    branches: [rc4/flint-head-to-head]
+    paths: ['src/**', 'CMakeLists.txt', 'benchmarks/core4_flint.py', '.github/workflows/core4-flint.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {bits: 256, small: 128, case: 0, timeout: 150}
+          - {bits: 256, small: 128, case: 1, timeout: 150}
+          - {bits: 256, small: 128, case: 2, timeout: 150}
+          - {bits: 512, small: 52, case: 0, timeout: 90}
+          - {bits: 512, small: 256, case: 0, timeout: 90}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both competitors
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgmp-dev libflint-dev python3-sympy
+          dpkg-query -W libflint-dev
+          lscpu
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa-c4 -j2
+          c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o build/flint-big -lflint -lgmp
+      - name: Run the paired factorization
+        env:
+          BITS: ${{ matrix.bits }}
+          SMALL: ${{ matrix.small }}
+          CASE: ${{ matrix.case }}
+          TIMEOUT: ${{ matrix.timeout }}
+        run: |
+          /usr/bin/python3 benchmarks/core4_flint.py build/cafa-c4 build/flint-big \
+            --bits "$BITS" --small "$SMALL" --case "$CASE" --timeout "$TIMEOUT" --threads 4
