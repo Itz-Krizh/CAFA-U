@@ -1,0 +1,106 @@
+name: CAFA-U stable release
+on:
+  push:
+    branches: [main, 'release/v*']
+    paths: ['docs/releases/**', '.github/workflows/release.yml', 'CMakeLists.txt', 'src/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cafa-release-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  MSIQS_REV: 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the release version
+        id: version
+        run: |
+          version=$(sed -nE 's/^project\(CAFA_U VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$/\1/p' CMakeLists.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "docs/releases/v$version.md"
+          printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Install the build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgmp-dev python3-sympy
+      - name: Package the corresponding source and build the Linux binary
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          source_name="cafa-u-$VERSION-source"
+          binary_name="cafa-u-$VERSION-linux-x86_64"
+          source_dir="$RUNNER_TEMP/$source_name"
+          binary_dir="$RUNNER_TEMP/$binary_name"
+          mkdir -p "$source_dir/third_party/msiqs" "$binary_dir" "$GITHUB_WORKSPACE/dist"
+          git archive "$GITHUB_SHA" | tar -xf - -C "$source_dir"
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" archive "$MSIQS_REV" | tar -xf - -C "$source_dir/third_party/msiqs"
+          printf 'CAFA-U %s\nCAFA-U commit %s\nmsiqs commit %s\nLinux x86-64, CMake Release, CAFA_NATIVE=OFF\n' \
+            "$VERSION" "$GITHUB_SHA" "$MSIQS_REV" > "$source_dir/BUILD-INFO.txt"
+          cmake -S "$source_dir" -B build-release -DCMAKE_BUILD_TYPE=Release \
+            -DCAFA_NATIVE=OFF -DCAFA_MSIQS_SOURCE="$source_dir/third_party/msiqs"
+          cmake --build build-release --target cafa -j2
+          cmake --install build-release --prefix "$RUNNER_TEMP/install"
+          cp "$RUNNER_TEMP/install/bin/cafa" "$binary_dir/cafa"
+          cp "$source_dir/LICENSE" "$source_dir/BUILD-INFO.txt" "$binary_dir/"
+          cp "$source_dir/third_party/msiqs/LICENSE" "$binary_dir/MSIQS-LICENSE"
+          cp "docs/releases/v$VERSION.md" "$binary_dir/RELEASE-NOTES.md"
+          tar -czf "dist/$source_name.tar.gz" -C "$RUNNER_TEMP" "$source_name"
+          tar -czf "dist/$binary_name.tar.gz" -C "$RUNNER_TEMP" "$binary_name"
+          (cd dist && sha256sum "$source_name.tar.gz" "$binary_name.tar.gz" > SHA256SUMS)
+      - name: Verify the binary from the release archive
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-test"
+          tar -xzf "dist/cafa-u-$VERSION-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/release-test"
+          cafa="$RUNNER_TEMP/release-test/cafa-u-$VERSION-linux-x86_64/cafa"
+          test "$("$cafa" --version)" = "CAFA-U $VERSION"
+          /usr/bin/python3 tests/release_controller_test.py "$cafa" msiqs
+          /usr/bin/python3 tests/verify.py "$cafa" --quick
+          /usr/bin/python3 tests/checkpoint.py "$cafa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cafa-u-${{ steps.version.outputs.value }}-packages
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: cafa-u-${{ needs.package.outputs.version }}-packages
+          path: dist
+      - name: Publish the stable GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "$tag" dist/*.tar.gz dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "CAFA-U $VERSION" \
+            --notes-file "docs/releases/$tag.md" --latest
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,url

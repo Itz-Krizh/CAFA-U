@@ -1,0 +1,15 @@
+# Core II 0.2: adaptive controller (experimental)
+
+Build with `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` and `cmake --build build --target cafa-c2 -j4`. The default for cafa-c2 is now auto; `--profile standard|balanced|extended` retains the previous C2 manual routing. The cafa executable retains RC1 dispatch.
+
+The shared exact prechecks and V10 native path are unchanged from C2 0.1. For each composite residual that survives the prechecks, the controller runs bounded rho, an ECM stage selected by residual bit width, and a size-tiered SIQS attempt where appropriate. It may run remaining ECM curves and retry SIQS with a different factor base if the first search fails and positions remain. Each successful split is checked and its children are reclassified. No factor hints or expected answers enter the policy.
+
+Auto JSON adds controller.native_calls, fermat_hits, pm1_hits, ecm_curves, ecm_hits and per-attempt telemetry (residual bits, engine, budget, factor base, actual positions, elapsed microseconds and hit flag). Budget units are rho steps, ECM curves or sieve positions depending on engine. Stage events describe post-precheck routing, not every individual native operation. Sieve positions are shared across attempts for one residual, not globally across all residuals; rho steps are cumulative per input. ECM curve allocation and sieve parameters are deterministic heuristics. They do not constitute strict wall-clock or memory limits.
+
+An explicit factor-base overrides the automatic tier, and zero sieve positions or rho steps disables the respective stage. Auto retains the 256-bit SIQS dispatch limit and does not support checkpointing; use the manual extended profile for checkpoint work. No GNFS, online relation-yield adaptation, independent proof of primality or claim of universal speed improvement is made. RC1 checksums describe the archived RC1 package, not the experimental branch.
+
+## Validation
+
+Run `python3 tests/controller_test.py build/cafa-c2` and `python3 tests/verify.py build/cafa-c2 --quick`. Local Linux GCC 14.2 Release build passed these tests (1,061 completed quick-suite calls plus the controller-specific tests). The controller tests include nine newly seeded synthetic semiprimes at 96, 128 and 160 bits, previously supplied close/mixed composites, explicit resource options and JSON compatibility. The legacy cafa quick suite and matrix CTest also passed. This is developer validation, not independent third-party validation.
+
+Selected local internal measurements (one run, four collector threads, default auto budgets): close 223-bit case 0.337 ms, mixed 223-bit case 287.624 ms, supplied 159-bit case 339.262 ms. Mixed-case trace confirmed two successful ECM stages on 223- and 185-bit residuals, followed by SIQS on a 149-bit residual. Fresh synthetic medians: 96-bit 20.458 ms, 128-bit 128.882 ms, 160-bit 333.526 ms (three cases each). No matched manual-profile speed comparison or new balanced 224/256-bit result was established in this validation. Keep the experiment separate from main until broader paired testing.

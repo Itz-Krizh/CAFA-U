@@ -1,0 +1,48 @@
+name: CAFA-U independent benchmark lab
+on:
+  push:
+    branches: [rc3/large-prime-yield]
+    paths:
+      - '.github/workflows/benchmark.yml'
+      - 'benchmarks/core3_lab.py'
+      - 'benchmarks/flint_big_bench.cpp'
+      - 'src/**'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake libgmp-dev libflint-dev
+      - name: Build pinned Block Lanczos
+        run: |
+          git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
+          git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
+          cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
+      - name: Build competitors
+        run: |
+          cmake -S . -B build-lab -DCMAKE_BUILD_TYPE=Release -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
+          cmake --build build-lab --target cafa-c3-periodic cafa-c3-math cafa-c3-lp -j2
+          c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o build-lab/flint-big -lflint -lgmp
+      - name: Paired benchmark
+        run: python3 benchmarks/core3_lab.py --case ${{ matrix.case }} --threads 4 --runs 3 --timeout 90
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-case-${{ matrix.case }}
+          path: lab-results/
+          if-no-files-found: warn
+          retention-days: 30

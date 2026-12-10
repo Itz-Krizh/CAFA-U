@@ -5,8 +5,8 @@
 These are observed results, not universal guarantees. Each core is evaluated
 on the workload suited to it. CPU, build flags, algorithm settings, factor
 sizes and timing scope matter; the tables are not a cross-machine ranking.
-The default branch remains the historical RC1 source release candidate.
-Newer engines are on the linked development branches.
+This ledger preserves the historical RC1 and development measurements.
+The [release README](../README.md) links the frozen Core IV and paired FLINT benchmark results.
 
 ## Core I — native 64-bit V10
 

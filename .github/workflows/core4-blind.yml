@@ -1,0 +1,129 @@
+name: Frozen Core IV blind 256-bit benchmark
+on:
+  push:
+    branches: [rc4/blind-256]
+    paths: ['.github/workflows/core4-blind.yml', 'benchmarks/core4_blind.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  ENGINE_REV: 758b475eea732ecfe86012123ed1091c46dc0f7d
+  MSIQS_REV: 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 758b475eea732ecfe86012123ed1091c46dc0f7d
+          path: frozen-source
+      - name: Build the frozen portable release
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgmp-dev python3-sympy
+          test "$(git -C frozen-source rev-parse HEAD)" = "$ENGINE_REV"
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout --detach "$MSIQS_REV"
+          test "$(git -C "$RUNNER_TEMP/msiqs" rev-parse HEAD)" = "$MSIQS_REV"
+          cmake -S frozen-source -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=OFF -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa -j2
+          ./build/cafa 8051
+      - name: Generate the fresh corpus after the build
+        run: |
+          /usr/bin/python3 benchmarks/core4_blind.py generate corpus
+          mkdir -p prepared
+          cp build/cafa corpus/inputs.jsonl prepared/
+          (
+            cd prepared
+            sha256sum cafa inputs.jsonl > checksums.sha256
+          )
+          /usr/bin/python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+
+          def digest(file):
+              return hashlib.sha256(Path(file).read_bytes()).hexdigest()
+
+          manifest = {
+              "engine_commit": os.environ["ENGINE_REV"],
+              "msiqs_commit": os.environ["MSIQS_REV"],
+              "binary_sha256": digest("prepared/cafa"),
+              "input_sha256": digest("prepared/inputs.jsonl"),
+              "answer_sha256": digest("corpus/answers.jsonl"),
+          }
+          Path("prepared/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print(json.dumps(manifest, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-binary-and-inputs
+          path: prepared/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blind-answer-key
+          path: corpus/answers.jsonl
+          if-no-files-found: error
+
+  measure:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-binary-and-inputs
+          path: prepared
+      - name: Time ten cases using only the inputs
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          (cd prepared && sha256sum -c checksums.sha256)
+          chmod +x prepared/cafa
+          /usr/bin/python3 benchmarks/core4_blind.py measure prepared/cafa prepared/inputs.jsonl "measured/results-$SHARD.jsonl" "$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blind-measured-${{ matrix.shard }}
+          path: measured/
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    needs: [prepare, measure]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-binary-and-inputs
+          path: prepared
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-answer-key
+          path: corpus
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blind-measured-*
+          path: measured
+      - name: Verify the 200 primes and compare exact factors
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pari-gp
+          /usr/bin/python3 benchmarks/core4_blind.py verify prepared/inputs.jsonl corpus/answers.jsonl measured prepared/manifest.json report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core4-blind-256-results
+          path: report/
+          if-no-files-found: error
+          overwrite: true

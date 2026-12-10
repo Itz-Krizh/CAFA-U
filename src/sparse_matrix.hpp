@@ -1,3 +1,5 @@
+#pragma once
+
 // Hybrid sparse GF(2) elimination. Pivots are compact index lists until fill-in.
 // Keep exact original relation provenance using GMP bitsets.
 struct HybridGF2 {

@@ -1,0 +1,30 @@
+name: Core IV balanced semiprimes
+on:
+  push:
+    branches: [rc4/balanced-256]
+    paths: ['src/**', 'CMakeLists.txt', 'benchmarks/core4_balanced.py', '.github/workflows/core4-balanced.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgmp-dev python3-sympy
+          lscpu
+      - name: Build Core IV with pinned msiqs
+        run: |
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa-c4 -j2
+          ctest --test-dir build -R '^c4-smoke$' --output-on-failure
+      - name: Verify and time five balanced 256-bit semiprimes
+        run: /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --cases 5 --limit 30
+      - name: Verify CLI behavior
+        run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick

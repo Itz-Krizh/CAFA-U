@@ -1,4 +1,8 @@
+#ifdef CAFA_CORE_IV
+static thread_local uint64_t ec_ops=0;
+#else
 static uint64_t ec_ops=0;
+#endif
 // Experimental stage-1 ECM, Montgomery x/z coordinates, Suyama parametrization.
 // Reference: https://flintlib.org/doc/algorithms/number-theory/ecm.html
 struct ECPoint { Z x,z; };

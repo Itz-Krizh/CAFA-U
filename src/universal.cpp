@@ -17,7 +17,16 @@ Z fermat_big(const Z&n){Z a,b,v;mpz_sqrt(a.get_mpz_t(),n.get_mpz_t());++a;v=a*a-
 const std::vector<unsigned>& primes_small(){static const auto ps=[](){std::vector<unsigned> r;for(unsigned i=2;i<=1000;++i){bool ok=true;for(auto p:r){if(p*p>i)break;if(i%p==0){ok=false;break;}}if(ok)r.push_back(i);}return r;}();return ps;}
 Z pm1_big(const Z&n){Z a=2;for(auto p:primes_small()){unsigned long e=p;while(e<=1000/p)e*=p;mpz_powm_ui(a.get_mpz_t(),a.get_mpz_t(),e,n.get_mpz_t());}Z g=gcdz(a-1,n);return proper(g,n)?g:Z(0);}
 Z rho_big(const Z&n,uint64_t budget,bool use_chunks,Stats&s){gmp_randclass rand(gmp_randinit_mt);rand.seed(n);uint64_t start=s.steps;auto bits=width(n);for(int attempt=0;attempt<12&&s.steps<budget;++attempt){Z c=rand.get_z_range(n-1)+1,y=rand.get_z_range(n-1)+1,x;uint64_t attempt_start=s.steps;auto step=[&](){y=(y*y+c)%n;++s.steps;};bool restart=false;for(uint64_t r=1; r<=budget-s.steps && r<=1048576 && !restart;r*=2){x=y;for(uint64_t j=0;j<r;++j)step();for(uint64_t k=0;k<r && s.steps<budget;k+=128){uint64_t len=std::min<uint64_t>({128,r-k,budget-s.steps});Z q=1,extra=1;std::vector<Z> diffs,ds;diffs.reserve(len);for(uint64_t j=0;j<len;++j){step();Z d=abs(x-y);q=(q*d)%n;diffs.push_back(d);if(use_chunks&&s.steps-attempt_start<=64)minors(x,y,bits,ds,s);}for(const auto&d:ds)extra=(extra*d)%n;Z g=gcdz(q,n);if(proper(g,n))return g;if(!ds.empty()){Z h=gcdz(extra,n);if(proper(h,n)){if(g==1)++s.hits;return h;}if(h==n){for(auto&d:ds){h=gcdz(d,n);if(proper(h,n)){if(g==1)++s.hits;return h;}}}}if(g==n){for(auto&d:diffs){g=gcdz(d,n);if(proper(g,n))return g;}restart=true;break;}}if(s.steps-start>=budget-start)break;}}return 0;}
+#ifdef CAFA_CORE_II
+#include "core_ii.hpp"
+#endif
 #include "ecm.hpp"
+#ifdef CAFA_CORE_IV
+#include "c4_ecm.hpp"
+#ifdef CAFA_HAVE_MSIQS
+#include "c4_msiqs.hpp"
+#endif
+#endif
 #include "qs.hpp"
 #include "siqs.hpp"
 #include "journal.hpp"
@@ -25,12 +34,39 @@ Z rho_big(const Z&n,uint64_t budget,bool use_chunks,Stats&s){gmp_randclass rand(
 #pragma GCC push_options
 #pragma GCC optimize ("O2")
 #endif
+#ifdef CAFA_RELEASE_CONTROLLER
+#include "siqs_resume_legacy.hpp"
+#endif
 #include "siqs_resume.hpp"
 #ifdef CAFA_TUNED
 #pragma GCC pop_options
 #endif
 int siqs_on=0;
-Z sieve_dispatch(const Z&n,uint64_t pos,unsigned bound,QSStats&s,bool partial){if(siqs_on==2&&width(n)>160&&(std::getenv("CAFA_CHECKPOINT")||std::getenv("CAFA_COLLECT_THREADS")))return siqs_resumable(n,pos,bound,s,partial,true);if(pos>2000000000ULL)pos=2000000000ULL;return siqs_on?siqs_factor(n,pos,bound,s,partial,siqs_on==2):qs_factor(n,pos,bound,s,partial);}
+#ifdef CAFA_CORE_II
+bool c2_auto_bound=false;
+static bool controller_auto=false;
+#endif
+Z sieve_dispatch(const Z&n,uint64_t pos,unsigned bound,QSStats&s,bool partial){
+#ifdef CAFA_CORE_II
+ if(
+#ifdef CAFA_RELEASE_CONTROLLER
+    controller_auto &&
+#endif
+    siqs_on==2&&width(n)>144&&std::getenv("CAFA_COLLECT_THREADS")){
+ if(c2_auto_bound&&width(n)>160&&width(n)<=196&&bound>80000&&!std::getenv("CAFA_CHECKPOINT")){
+  Z g=siqs_resumable(n,std::min<uint64_t>(pos,UINT64_C(805306368)),80000,s,partial,true);if(proper(g,n))return g;
+ }
+ return siqs_resumable(n,pos,bound,s,partial,true);
+ }
+#endif
+ if(siqs_on==2&&width(n)>160&&(std::getenv("CAFA_CHECKPOINT")||std::getenv("CAFA_COLLECT_THREADS"))){
+#ifdef CAFA_RELEASE_CONTROLLER
+  return siqs_resumable_legacy(n,pos,bound,s,partial,true);
+#else
+  return siqs_resumable(n,pos,bound,s,partial,true);
+#endif
+ }
+ if(pos>2000000000ULL)pos=2000000000ULL;return siqs_on?siqs_factor(n,pos,bound,s,partial,siqs_on==2):qs_factor(n,pos,bound,s,partial);}
 uint64_t qs_positions=0;unsigned qs_bound=0;bool qs_first=false,qs_partial=true;
 std::array<unsigned,3> action_counts{};
 #include "probability.hpp"
@@ -42,14 +78,33 @@ Z scheduled_ecm(const Z&v,Stats&s){
  if(policy!=3){d=ecm_search(v,4000,40000,4,ecm_mode,s,20);if(proper(d,v))return d;}
  return ecm_search(v,10000,100000,policy==2?12:16,ecm_mode,s);
 }
-std::vector<Piece> universal(Z n,uint64_t budget,bool use_chunks,Stats&s){std::vector<Piece> out;std::vector<Z> todo{n};while(!todo.empty()){Z v=todo.back();todo.pop_back();if(v==1)continue;if(width(v)<=64){++s.native;for(U p:factor10<2,32,3>(v.get_ui(),1))out.push_back({Z((unsigned long)p),2});continue;}for(auto p:primes_small()){while(mpz_divisible_ui_p(v.get_mpz_t(),p)){out.push_back({Z(p),2});v/=p;}}if(v==1)continue;if(width(v)<=64){todo.push_back(v);continue;}int pr=mpz_probab_prime_p(v.get_mpz_t(),40);if(pr){out.push_back({v,pr});continue;}Z d=0;if(mpz_perfect_power_p(v.get_mpz_t())){for(unsigned long e=2;e<=width(v);++e){if(mpz_root(d.get_mpz_t(),v.get_mpz_t(),e)){break;}d=0;}}if(!proper(d,v)){d=fermat_big(v);if(proper(d,v))++s.fermat;}if(!proper(d,v)){d=pm1_big(v);if(proper(d,v))++s.pm1;}// Optional medium-size fast path: small initial rho budget and size-tiered SIQS.
+#ifdef CAFA_CORE_II
+#include "controller.hpp"
+#endif
+std::vector<Piece> universal(Z n,uint64_t budget,bool use_chunks,Stats&s){std::vector<Piece> out;std::vector<Z> todo{n};while(!todo.empty()){Z v=todo.back();todo.pop_back();if(v==1)continue;if(width(v)<=64){++s.native;for(U p:factor10<2,32,3>(v.get_ui(),1))out.push_back({Z((unsigned long)p),2});continue;}for(auto p:primes_small()){while(mpz_divisible_ui_p(v.get_mpz_t(),p)){out.push_back({Z(p),2});v/=p;}}if(v==1)continue;if(width(v)<=64){todo.push_back(v);continue;}int pr=mpz_probab_prime_p(v.get_mpz_t(),40);if(pr){out.push_back({v,pr});continue;}Z d=0;if(mpz_perfect_power_p(v.get_mpz_t())){for(unsigned long e=2;e<=width(v);++e){if(mpz_root(d.get_mpz_t(),v.get_mpz_t(),e)){break;}d=0;}}if(!proper(d,v)){
+#ifdef CAFA_RELEASE_CONTROLLER
+ d=controller_auto?c2_fermat(v):fermat_big(v);
+#elif defined(CAFA_CORE_II)
+ d=c2_fermat(v);
+#else
+ d=fermat_big(v);
+#endif
+if(proper(d,v))++s.fermat;}if(!proper(d,v)){d=pm1_big(v);if(proper(d,v))++s.pm1;}
+#ifdef CAFA_CORE_II
+if(controller_auto){if(!proper(d,v))d=controller_split(v,budget,use_chunks,s);if(!proper(d,v)||v%d!=0){out.push_back({v,0});continue;}todo.push_back(d);todo.push_back(v/d);continue;}
+#endif
+// Optional medium-size fast path: small initial rho budget and size-tiered SIQS.
 if(!proper(d,v)&&std::getenv("CAFA_MEDIUM")&&siqs_on==2&&qs_positions&&width(v)>=88&&width(v)<=160){
  unsigned b=width(v);unsigned bound=b<=100?3000:b<=116?6000:b<=132?10000:b<=148?25000:60000;
  uint64_t cap=b<=100?4194304:b<=116?8388608:b<=132?16777216:b<=148?33554432:100663296;
  bool cautious=std::string(std::getenv("CAFA_MEDIUM"))=="2";
  d=rho_big(v,std::min<uint64_t>(budget,s.steps+(cautious?32768:8192)),use_chunks,s);
  if(cautious&&!proper(d,v)&&ecm_bound&&ecm_curves&&policy==0&&b>100){d=ecm_search(v,ecm_bound,ecm_bound2,std::min(ecm_curves,2u),ecm_mode,s);if(proper(d,v))++s.ecm;}
- if(cautious&&b>148){bound=120000;cap=100663296;}
+ if(cautious&&b>148){bound=120000;cap=100663296;
+#if defined(CAFA_CORE_II) && !defined(CAFA_RELEASE_CONTROLLER)
+ bound=22000;
+#endif
+}
  if(!proper(d,v))d=sieve_dispatch(v,std::min(qs_positions,cap),std::min(qs_bound,bound),qs_stats,qs_partial);
 }
 if(!proper(d,v))d=rho_big(v,budget,use_chunks,s);if(!proper(d,v)&&qs_first&&qs_positions&&width(v)<=(siqs_on?256:128))d=sieve_dispatch(v,qs_positions,qs_bound,qs_stats,qs_partial);if(!proper(d,v)&&ecm_bound&&ecm_curves){d=scheduled_ecm(v,s);if(proper(d,v))++s.ecm;}if(!proper(d,v)&&!qs_first&&qs_positions&&width(v)<=(siqs_on?256:128))d=sieve_dispatch(v,qs_positions,qs_bound,qs_stats,qs_partial);if(!proper(d,v)||v%d!=0){out.push_back({v,0});continue;}todo.push_back(d);todo.push_back(v/d);}std::sort(out.begin(),out.end(),[](auto&a,auto&b){return a.n<b.n;});Z product=1;for(auto&p:out)product*=p.n;if(product!=n)throw std::runtime_error("reconstruction error");return out;}
