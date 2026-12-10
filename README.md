@@ -94,6 +94,32 @@ and position overrides are incompatible with this option. The msiqs attempt
 has its own work limits and reports elapsed time in the controller telemetry.
 Use a process-level timeout if you need a hard limit on an individual search.
 
+## Frozen Core IV blind 256-bit benchmark
+
+The frozen release factored **100 of 100** balanced 256-bit semiprimes.
+Every case finished within 30 seconds. All 100 splits came from msiqs.
+
+| Measure | Process wall time |
+| --- | ---: |
+| Fastest | 7.16 s |
+| Median | 12.33 s |
+| 95th percentile | 18.30 s |
+| Slowest | 20.74 s |
+
+The build pinned [Core IV](/Itz-Krizh/CAFA-U/commit/758b475eea732ecfe86012123ed1091c46dc0f7d) and
+[msiqs](https://github.com/danaj/msiqs/commit/6051f4cdb825c41e9a3b0d4540448b4aa2b2064f).
+After the build, the generator drew distinct pairs of 128-bit primes with
+exactly 256-bit products. Ten Linux runners timed copies of the same
+portable binary using only `cafa <number>` and the default four solver
+threads. A separate verification job proved the 200 primes with PARI/GP
+and checked the returned factors against the original pairs. The timeout
+was 120 seconds per input. Timing statistics are pooled across runners.
+
+Input SHA-256 `851378b1c95e3ce2a50b205233d5adda1c6676394fc2f660fd4057dbf4c22d4f`
+
+[Workflow run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48502813687) ·
+[Per-case CSV and audit summary](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48502813687/artifacts/16381332453)
+
 ## Core IV vs FLINT 3.6
 
 On three balanced 256-bit semiprimes, Core IV with the optional msiqs backend
