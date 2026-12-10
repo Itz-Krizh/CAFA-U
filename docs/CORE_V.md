@@ -58,6 +58,43 @@ at 240 s.
 - [Compact polynomial search report](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16438188236)
 - [Updated stock 512-bit checkpoint](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48616174026/artifacts/16441030216)
 
+## Balanced 320-bit sieve tuning
+
+These cold runs used the same pinned CADO-NFS image and four threads. The harness
+generated two independent balanced 320-bit semiprimes and checked each
+completed result against both original factors. Jobs ran on separate
+GitHub-hosted VMs. CPU models are included because the case 1 comparison
+mixes hardware and profile effects.
+
+| Profile | Case 0 | Case 1 | Case 0 CPU | Case 1 CPU |
+| --- | ---: | ---: | --- | --- |
+| Stock CADO-NFS | 572.36 s | Timed out at 660 s | Xeon 6975P-C | EPYC 7763 |
+| Work scheduling | 602.27 s | 634.33 s | Xeon 6975P-C | Xeon 6975P-C |
+| Earlier filtering | 578.56 s | 631.35 s | Xeon 6975P-C | Xeon 6975P-C |
+| Lower algebraic large-prime limit | 579.02 s | 635.21 s | Xeon 6975P-C | EPYC 9V74 |
+| Later filtering | Timed out at 660 s | 624.45 s | Xeon 8370C | EPYC 9V74 |
+
+On case 0, lowering the algebraic large-prime limit reduced the relation count
+from 2,482,263 to 1,942,209 and the linear algebra stage from 54.60 s to 46.90 s.
+End-to-end wall time increased from 572.36 s to 579.02 s. Earlier filtering
+collected 2,634,497 relations and also took longer. Later filtering
+completed case 1 in 624.45 s but its stock comparison ran on a different CPU.
+The native SIQS route reached the 660-second cap on case 0 on EPYC 7763.
+
+- [Original-input tuning jobs](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48619873905)
+- [Corrected scheduling run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48620350396)
+- [Independent-input tuning jobs](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48621024687)
+- [Later-filtering jobs](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48622255351)
+- [Native SIQS timing](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48620450201)
+
+The harness needs Docker, Python and SymPy. Use a new work directory on every
+cold run.
+
+```bash
+python3 benchmarks/core5_sieve_tuning.py stock 0 /tmp/cafa-stock-320
+python3 benchmarks/core5_sieve_tuning.py late-filter 0 /tmp/cafa-late-filter-320
+```
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
