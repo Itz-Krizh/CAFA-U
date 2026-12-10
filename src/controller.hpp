@@ -47,6 +47,12 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
    if(proper(d,v)){++s.ecm;return d;}
   }
 #endif
+#ifdef CAFA_CORE_V
+  // Only the prospective Core V build extends the msiqs dispatch band.
+  if(c4::use_msiqs && bits<=320) {
+   return attempt("core5_msiqs",0,0,[&]{return c4::msiqs_split(v,threads);});
+  }
+#endif
   // Experimental extension only with explicit work and factor-base
   // budgets; failure remains unresolved, never reported as prime.
   if(c4::extended_sieve&&bits<=288&&controller_explicit_bound&&controller_explicit_positions&&qs_positions){
