@@ -2,6 +2,8 @@
 """Compare CADO-NFS and FLINT on synthetic balanced semiprimes."""
 
 import argparse
+import contextlib
+import os
 import json
 import math
 import random
@@ -61,6 +63,8 @@ def trial(engine, options, expected, timeout, workdir):
                 raise RuntimeError(f"{engine} returned an unexpected factorization")
             result["status"] = "complete"
     finally:
+        if result.get("status") == "timeout":
+            subprocess.run(["docker", "stop", "-t", "5", name], capture_output=True, timeout=15)
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=15)
     tail = details.splitlines()[-16:]
     if tail:
@@ -78,15 +82,23 @@ def main():
     parser.add_argument("--cado-image", required=True)
     parser.add_argument("--flint-image", required=True)
     parser.add_argument("--timeout", type=int, default=180)
+    parser.add_argument("--workdir", type=Path, help="Keep the GNFS work files here")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("timeout must be positive")
     factors = balanced_pair(args.bits)
     n = str(math.prod(factors))
-    with tempfile.TemporaryDirectory(prefix="cado-512-") as directory:
+    if args.workdir:
+        args.workdir.mkdir(parents=True, exist_ok=True)
+        if any(args.workdir.iterdir()):
+            parser.error("--workdir must be empty")
+    work = (contextlib.nullcontext(args.workdir) if args.workdir else
+            tempfile.TemporaryDirectory(prefix="cado-512-"))
+    with work as directory:
         workdir = Path(directory).resolve()
-        cado = trial("gnfs", ["-v", f"{workdir}:/work", args.cado_image,
-                              "cado-nfs.py", n, "-t", "4", "workdir=/work"],
+        user = f"{os.getuid()}:{os.getgid()}"
+        cado = trial("gnfs", ["--user", user, "-v", f"{workdir}:/work", args.cado_image,
+                              "cado-nfs.py", "--nfs", "-t", "4", n, "workdir=/work"],
                      factors, args.timeout, workdir)
     flint = trial("flint", [args.flint_image, "4", n], factors, args.timeout, None)
     if "engine_error" in (cado["status"], flint["status"]):

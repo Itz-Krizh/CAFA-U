@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  CADO_IMAGE: registry.gitlab.com/cado-nfs/cado-nfs/factoring-full@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449
 jobs:
   paired:
     runs-on: ubuntu-24.04
@@ -20,10 +22,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-sympy
-          docker pull registry.gitlab.com/cado-nfs/cado-nfs/factoring-full
-          cado_image=$(docker image inspect --format '{{index .RepoDigests 0}}' registry.gitlab.com/cado-nfs/cado-nfs/factoring-full)
-          printf 'CADO_IMAGE=%s\n' "$cado_image" >> "$GITHUB_ENV"
-          echo "CADO image: $cado_image"
+          docker pull "$CADO_IMAGE"
+          echo "CADO image: $CADO_IMAGE"
           docker build -t cafa-flint-36 -f - . <<'DOCKER'
           FROM ubuntu:stonking-20261117.1
           RUN apt-get update && apt-get install -y --no-install-recommends g++ libgmp-dev libflint-dev=3.6.0-2
@@ -36,4 +36,10 @@ jobs:
           BITS: ${{ matrix.bits }}
         run: |
           /usr/bin/python3 benchmarks/core4_gnfs.py --bits "$BITS" --cado-image "$CADO_IMAGE" \
-            --flint-image cafa-flint-36 --timeout 180
+            --flint-image cafa-flint-36 --timeout 180 --workdir gnfs-work
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.bits == 512
+        with:
+          name: balanced-512-gnfs-work
+          path: gnfs-work/
+          if-no-files-found: warn
