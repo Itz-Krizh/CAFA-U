@@ -1,0 +1,117 @@
+name: Paired Core IV versus FLINT on the blind 256-bit corpus
+on:
+  push:
+    branches: [rc4/blind-256-flint]
+    paths: ['.github/workflows/core4-blind-flint.yml', 'benchmarks/core4_blind_flint.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  CORPUS_RUN: '48502813687'
+  FLINT_PKG: '3.6.0-2'
+  CAFA_SHA256: '61e9042175253ae75c94e997c52db8d26f73db8fb9633f645aaba06c63bbaa74'
+  INPUT_SHA256: '851378b1c95e3ce2a50b205233d5adda1c6676394fc2f660fd4057dbf4c22d4f'
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 10
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential "libflint-dev=$FLINT_PKG" python3
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-binary-and-inputs
+          github-token: ${{ github.token }}
+          run-id: ${{ env.CORPUS_RUN }}
+          path: prepared
+      - name: Pin the original corpus and build the FLINT driver
+        run: |
+          echo "$CAFA_SHA256  prepared/cafa" | sha256sum -c
+          echo "$INPUT_SHA256  prepared/inputs.jsonl" | sha256sum -c
+          c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o prepared/flint-big -lflint -lgmp
+          /usr/bin/python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+
+          path = Path("prepared/manifest.json")
+          manifest = json.loads(path.read_text())
+          assert manifest["binary_sha256"] == os.environ["CAFA_SHA256"]
+          assert manifest["input_sha256"] == os.environ["INPUT_SHA256"]
+          manifest["flint_package"] = os.environ["FLINT_PKG"]
+          manifest["flint_sha256"] = hashlib.sha256(Path("prepared/flint-big").read_bytes()).hexdigest()
+          manifest["corpus_run_id"] = int(os.environ["CORPUS_RUN"])
+          path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(manifest, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-blind-binaries-and-inputs
+          path: prepared/
+          if-no-files-found: error
+
+  measure:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 "libflint-dev=$FLINT_PKG" libgmpxx4ldbl libgomp1
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-blind-binaries-and-inputs
+          path: prepared
+      - name: Benchmark each pair sequentially on this runner
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          chmod +x prepared/cafa prepared/flint-big
+          /usr/bin/python3 benchmarks/core4_blind_flint.py measure prepared "measured/pairs-$SHARD.jsonl" "$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-blind-shard-${{ matrix.shard }}
+          path: measured/
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    needs: [prepare, measure]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paired-blind-binaries-and-inputs
+          path: prepared
+      - uses: actions/download-artifact@v4
+        with:
+          name: blind-answer-key
+          github-token: ${{ github.token }}
+          run-id: ${{ env.CORPUS_RUN }}
+          path: corpus
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: paired-blind-shard-*
+          path: measured
+      - name: Check both engines against the original verified answer key
+        run: /usr/bin/python3 benchmarks/core4_blind_flint.py verify prepared corpus/answers.jsonl measured report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-core4-flint-256-results
+          path: report/
+          if-no-files-found: error
+          overwrite: true
