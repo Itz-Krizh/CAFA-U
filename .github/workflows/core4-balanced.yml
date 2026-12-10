@@ -1,13 +1,11 @@
-name: Core IV balanced 256-bit benchmark
+name: Core IV balanced semiprimes
 on:
   push:
     branches: [rc4/balanced-256]
+    paths: ['src/**', 'CMakeLists.txt', 'benchmarks/core4_balanced.py', '.github/workflows/core4-balanced.yml']
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: core4-balanced-${{ github.sha }}
-  cancel-in-progress: true
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
@@ -15,77 +13,44 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [msiqs]
+        backend: [msiqs, native]
     steps:
       - uses: actions/checkout@v4
-      - name: Build Core IV with the pinned Block Lanczos solver
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libgmp-dev python3-sympy
-          git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
-          git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
-          cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
-          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
-          git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
-          cmake -S . -B build -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs" -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
-          cmake --build build --target cafa-c4 -j2
-      - run: ctest --test-dir build -R '^c4-smoke$' --output-on-failure
-      - name: Factor independently generated balanced semiprimes
+          lscpu
+      - name: Build Core IV
         env:
-          CASE_CONFIG: ${{ matrix.config }}
+          BACKEND: ${{ matrix.backend }}
         run: |
-          lscpu | head -n 23
-          /usr/bin/python3 - <<'PY'
-          import json
-          import os
-          import random
-          import subprocess
-          import time
-          from sympy import nextprime
-
-          config = os.environ["CASE_CONFIG"]
-          overrides = {
-              "msiqs": ["--c4-msiqs"],
-              "reference": [],
-              "profile": ["--sieve-positions", "1000000000000"],
-              "narrow": ["--sieve-positions", "1000000000000",
-                         "--factor-base", "500000"],
-              "wide": ["--sieve-positions", "1000000000000",
-                       "--factor-base", "1500000", "--lp-multiplier", "64"],
-              "triple": ["--sieve-positions", "1000000000000",
-                         "--triple-large-prime"],
-          }[config]
-
-          for case in range(5 if config == "msiqs" else 1):
-              rng = random.Random(4261210 + case)
-              while True:
-                  p, q = sorted(int(nextprime(rng.randrange(1 << 127, 1 << 128)))
-                                for _ in range(2))
-                  n = p * q
-                  if (p.bit_length() == q.bit_length() == 128
-                          and n.bit_length() == 256 and q - p > (1 << 120)):
-                      break
-              cmd = ["./build/cafa-c4", "--threads", "4", "--siqs-profile",
-                     *overrides, str(n)]
-              start = time.monotonic()
-              try:
-                  run = subprocess.run(cmd, capture_output=True, text=True,
-                                       check=True, timeout=360)
-              except subprocess.TimeoutExpired:
-                  print(json.dumps({"config": config, "case": case, "n": str(n),
-                                    "status": "timeout", "wall_s": time.monotonic() - start}),
-                        flush=True)
-                  continue
-              result = json.loads(run.stdout)
-              complete = result["status"] in ("complete_probable", "complete_proven")
-              if complete and sorted(int(f["value"]) for f in result["factors"]) != [p, q]:
-                  raise RuntimeError("factor verification failed")
-              if config == "msiqs":
-                  if not complete or not any(a["engine"] == "c4_msiqs" and a["hit"]
-                                             for a in result["controller"]["attempts"]):
-                      raise RuntimeError("msiqs did not complete the balanced semiprime")
-              print(json.dumps({"config": config, "case": case,
-                                "wall_s": time.monotonic() - start, **result}),
-                    flush=True)
-          PY
+          args=()
+          if [[ "$BACKEND" == msiqs ]]; then
+            git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+            git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+            args+=("-DCAFA_MSIQS_SOURCE=$RUNNER_TEMP/msiqs")
+          else
+            git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
+            git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
+            cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
+            args+=("-DCAFA_BLANCZOS_LIBRARY=$RUNNER_TEMP/blanczos/build/libblanczos.so")
+            git fetch --depth=1 origin 4c4a8f9004dae706790eadf734b0f2598b93939a
+            git worktree add --detach "$RUNNER_TEMP/cafa-reference" 4c4a8f9004dae706790eadf734b0f2598b93939a
+            cmake -S "$RUNNER_TEMP/cafa-reference" -B build-reference -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON "${args[@]}"
+            cmake --build build-reference --target cafa-c4 -j2
+          fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON "${args[@]}"
+          cmake --build build --target cafa-c4 -j2
+          ctest --test-dir build -R '^c4-smoke$' --output-on-failure
+      - name: Verify and time sourced factors
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          if [[ "$BACKEND" == msiqs ]]; then
+            /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --cases 5 --limit 30
+            /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
+          else
+            /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --native-reference build-reference/cafa-c4
+          fi

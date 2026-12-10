@@ -197,6 +197,16 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
  if(monitor)monitor->begin(F,maxpos);
  const unsigned bucket_size=setting("CAFA_BUCKET",0); if(bucket_size && (bucket_size<1024 || bucket_size>65536 || (bucket_size&(bucket_size-1))))throw std::invalid_argument("bucket size must be power of two 1024..65536");
  const unsigned accum=setting("CAFA_ACCUM",0); if(accum>3)throw std::invalid_argument("CAFA_ACCUM 0..3");
+#ifdef CAFA_CORE_IV
+ // Mark short integer score intervals directly, without storing bucket hits.
+ const bool direct_sieve=c3::integer_sieve && width(original)>224 && M<=65536;
+ std::vector<std::array<unsigned,2>> lift_inverses;
+ for(const QPrime& q : fb) {
+  if(q.p>257) break;
+  const unsigned d1=2*q.r1%q.p, d2=2*q.r2%q.p;
+  lift_inverses.push_back({d1?spow(d1,q.p-2,q.p):0, d2?spow(d2,q.p-2,q.p):0});
+ }
+#endif
  std::vector<unsigned> mmod(F);for(unsigned j=0;j<F;++j)mmod[j]=M%fb[j].p;
  #ifdef CAFA_CORE_III
  std::vector<uint32_t> reciprocals(F);for(unsigned j=0;j<F;++j)reciprocals[j]=c3::reciprocal(fb[j].p);
@@ -261,7 +271,11 @@ Z siqs_resumable(const Z& original,uint64_t maxpos,unsigned bound,QSStats&s,bool
 
 std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(unsigned j=0;j<F;++j){unsigned p=fb[j].p;if(accum){unsigned a=r1[j]+mmod[j],b=r2[j]+mmod[j];starts1[j]=a>=p?a-p:a;starts2[j]=b>=p?b-p:b;}else{starts1[j]=(r1[j]+M%p)%p;starts2[j]=(r2[j]+M%p)%p;}}auto visit=[&](unsigned j,auto fun){unsigned p=fb[j].p;for(unsigned r:{starts1[j],starts2[j]}){for(unsigned i=r;i<len;i+=p)fun(i);if(r1[j]==r2[j])break;}};
  struct Hit {unsigned pos,j;}; std::vector<std::vector<Hit>> buckets;
- unsigned cut=F;const bool use_bucket=bucket_size && accum!=2;
+ unsigned cut=F;const bool use_bucket=bucket_size && accum!=2
+#ifdef CAFA_CORE_IV
+  && !direct_sieve
+#endif
+ ;
  if(use_bucket){cut=std::lower_bound(fb.begin(),fb.end(),bucket_size,[](const QPrime &q,unsigned p){return q.p<p;})-fb.begin();buckets.resize((len+bucket_size-1)/bucket_size);}
  auto weight_at=[&](unsigned j)->Score{
 #ifdef CAFA_CORE_III_NEXT
@@ -312,7 +326,18 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  if(flags&8){ // exact roots for powers of two; A is odd
  uint64_t a=smod(A,65536), b=smod(B,65536),c=smod(C,65536);std::vector<unsigned> roots{r1[0]};for(unsigned mod=2;mod<65536&&!roots.empty();mod*=2){std::vector<unsigned> next;unsigned m=mod*2;for(unsigned r:roots)for(unsigned rr:{r,r+mod})if(((a*rr+2*b)*rr+c)%m==0){next.push_back(rr);for(unsigned i=(rr+M)%m;i<len;i+=m)inc(i,weight_at(0));}roots=std::move(next);}}
 
- if(large){for(unsigned j=0;j<F&&fb[j].p<=257;++j){unsigned p=fb[j].p;if(p==2)continue;unsigned am=smod(A,p),bm=smod(B,p);
+ if(large){for(unsigned j=0;j<F&&fb[j].p<=257;++j){unsigned p=fb[j].p;if(p==2)continue;
+#ifdef CAFA_CORE_IV
+ // Ordinary roots satisfy A*r+B = +/-sqrt(N) modulo p. Only primes
+ // dividing A need a polynomial-specific derivative.
+ const bool linear=std::binary_search(ids.begin(),ids.end(),j);
+ const unsigned d=linear?2*smod(B,p)%p:0;
+ const auto derivatives=linear
+  ?std::array<unsigned,2>{d?spow(d,p-2,p):0,0}
+  :lift_inverses[j];
+#else
+ unsigned am=smod(A,p),bm=smod(B,p);
+#endif
 #ifdef CAFA_CORE_III_PERIODIC
  uint64_t lift_a=0,lift_b=0,lift_c=0;
  if(c3::native_lift){
@@ -320,7 +345,14 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
   lift_a=smod(A,maxmod);lift_b=smod(B,maxmod);lift_c=smod(C,maxmod);
  }
 #endif
- for(unsigned rr:{r1[j],r2[j]}){unsigned deriv=uint64_t(2)*(uint64_t(am)*rr+bm)%p;if(deriv){unsigned di=spow(deriv,p-2,p);uint64_t mod=p,r=rr;while(mod<=uint64_t(len)*4/p){
+ for(unsigned rr:{r1[j],r2[j]}){
+#ifdef CAFA_CORE_IV
+ unsigned di=derivatives[rr==r1[j]?0:1];
+#else
+ unsigned deriv=uint64_t(2)*(uint64_t(am)*rr+bm)%p;
+ unsigned di=deriv?spow(deriv,p-2,p):0;
+#endif
+ if(di){uint64_t mod=p,r=rr;while(mod<=uint64_t(len)*4/p){
 #ifdef CAFA_CORE_III_PERIODIC
  if(c3::native_lift)r=c3::lift_step(lift_a,lift_b,lift_c,r,mod,p,di);
  else
@@ -365,11 +397,15 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
   definitely_above=score>(e+1)*0.6931471805599453094+1e-10;
  }
 #endif
- if(!definitely_above&&score<std::log(std::max(1.,approx)))continue;Z q=(A*x+2*B)*x+C;if(q==0)continue;QRel r;r.x=A*x+B;r.x%=n;if(r.x<0)r.x+=n;if(q<0){mpz_setbit(r.parity.get_mpz_t(),sparse?0:F);q=-q;}for(auto j:ids){r.exp.emplace_back(j,1);if(!sparse)mpz_combit(r.parity.get_mpz_t(),j);}index[i]=cand.size();
+ if(!definitely_above&&score<std::log(std::max(1.,approx)))continue;Z q=(A*x+2*B)*x+C;if(q==0)continue;QRel r;
+#ifndef CAFA_CORE_IV
+ r.x=A*x+B;r.x%=n;if(r.x<0)r.x+=n;
+#endif
+ if(q<0){mpz_setbit(r.parity.get_mpz_t(),sparse?0:F);q=-q;}for(auto j:ids){r.exp.emplace_back(j,1);if(!sparse)mpz_combit(r.parity.get_mpz_t(),j);}index[i]=cand.size();
 #ifdef CAFA_CORE_II
  candidate_positions.push_back(i);
 #endif
- cand.push_back(std::move(r));values.push_back(q);}
+ cand.push_back(std::move(r));values.push_back(std::move(q));}
  result.candidates=cand.size();
 #ifdef CAFA_CORE_III
  screen_timer.stop();if(cand.empty())return result;
@@ -441,6 +477,14 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
 #else
  const bool co_simd=false;
 #endif
+#ifdef CAFA_CORE_IV
+ auto prepare_relation=[&](unsigned i){
+  auto& x=cand[i].x;
+  x=A*(long(candidate_positions[i])-M)+B;
+  if(x<0||x>=n)x%=n;
+  if(x<0)x+=n;
+ };
+#endif
  for(unsigned i=0;i<cand.size();++i){auto&v=values[i];
 #if defined(__AVX2__)
  if(co_simd && (i&3)==0){for(unsigned j=0;j<4;++j)zs[j]=i+j<values.size()&&mpz_fits_ulong_p(values[i+j].get_mpz_t())?values[i+j].get_ui():0;
@@ -454,13 +498,21 @@ std::vector<Score> logs(len,0);std::vector<unsigned> starts1(F),starts2(F);for(u
  )),sign),lo=_mm256_xor_si256(_mm256_set1_epi64x(1),sign);
   mask=unsigned(_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_andnot_si256(_mm256_cmpgt_epi64(a,hi),_mm256_cmpgt_epi64(a,lo)))));}
 #endif
- if(v==1){result.events.push_back({0,0,splits,std::move(cand[i])});splits=0;}else{Cofactor c;if(co_simd){if(mask&(1u<<(i&3)))c=classify(zs[i&3]);}else if(v>1&&v<=
+ if(v==1){
+#ifdef CAFA_CORE_IV
+ prepare_relation(i);
+#endif
+ result.events.push_back({0,0,splits,std::move(cand[i])});splits=0;}else{Cofactor c;if(co_simd){if(mask&(1u<<(i&3)))c=classify(zs[i&3]);}else if(v>1&&v<=
 #ifdef CAFA_CORE_III_LP
  cofactor_cap
 #else
  maxco
 #endif
- )c=classify(v.get_ui());splits+=c.split;if(c.p){result.events.push_back({c.p,c.q,splits,std::move(cand[i])});
+ )c=classify(v.get_ui());splits+=c.split;if(c.p){
+#ifdef CAFA_CORE_IV
+ prepare_relation(i);
+#endif
+ result.events.push_back({c.p,c.q,splits,std::move(cand[i])});
 #ifdef CAFA_CORE_III_LP
  result.events.back().third=c.third;
 #endif
