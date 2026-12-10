@@ -8,6 +8,7 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -54,6 +55,31 @@ def base_split(executable, n, threads, deadline):
     return pieces, record.get("controller", {}).get("attempts", [])
 
 
+def remove_container(token):
+    result = subprocess.run(["docker", "rm", "-f", token], text=True,
+                            capture_output=True, timeout=15)
+    if result.returncode and "No such container" not in result.stderr:
+        raise RuntimeError(f"could not remove Core V container: {result.stderr.strip()}")
+
+
+def clear_stale_local_clients(directory, snapshot):
+    stem = snapshot.split(".parameters_snapshot.", 1)[0]
+    database = directory / (stem + ".db")
+    if not database.is_file():
+        raise RuntimeError("GNFS snapshot is missing its database")
+    # Process IDs from an earlier Docker namespace can alias unrelated
+    # processes in a new one. The work-unit and relation tables carry
+    # the mathematical state and remain available to CADO-NFS.
+    with sqlite3.connect(database) as db:
+        tables = {name for name, in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        clients = {"slaves_client_pids", "slaves_client_hosts"}
+        if clients & tables and not clients <= tables:
+            raise RuntimeError("incomplete GNFS local-client bookkeeping")
+        if clients <= tables:
+            db.execute("DELETE FROM slaves_client_pids")
+            db.execute("DELETE FROM slaves_client_hosts")
+
+
 def gnfs_split(n, threads, deadline, root):
     directory = root / str(n)
     directory.mkdir(parents=True, exist_ok=True)
@@ -70,15 +96,25 @@ def gnfs_split(n, threads, deadline, root):
             temporary = manifest.with_suffix(".tmp")
             temporary.write_text(json.dumps(settings) + "\n")
             temporary.replace(manifest)
+        active = directory / ".core-v-container"
+        if active.exists():
+            previous = active.read_text().strip()
+            if not re.fullmatch(r"cafa-v-[0-9a-f]{32}", previous):
+                raise RuntimeError("invalid Core V container marker")
+            remove_container(previous)
+            active.unlink()
         snapshots = []
         for path in directory.glob("*.parameters_snapshot.*"):
             suffix = path.name.rsplit(".", 1)[-1]
             if suffix.isdecimal():
                 snapshots.append((int(suffix), path.name))
         latest = max(snapshots)[1] if snapshots else None
+        if latest:
+            clear_stale_local_clients(directory, latest)
         options = (["/work/" + latest] if latest else
                    ["--nfs", "-t", str(threads), str(n), "workdir=/work"])
         token = "cafa-v-" + uuid.uuid4().hex
+        active.write_text(token + "\n")
         command = [
             "docker", "run", "--rm", "--name", token, "--network=none",
             "--hostname", "cafa-gnfs-local", "--add-host", "cafa-gnfs-local:127.0.0.1",
@@ -93,7 +129,10 @@ def gnfs_split(n, threads, deadline, root):
                 process = subprocess.run(command, text=True, stdout=subprocess.PIPE,
                                          stderr=log, timeout=case_budget(deadline))
                 if process.returncode:
-                    raise RuntimeError(f"CADO-NFS exited {process.returncode}. See {log.name}")
+                    log_path = Path(log.name)
+                    tail = log_path.read_text(errors="replace").splitlines()[-8:]
+                    raise RuntimeError(f"CADO-NFS exited {process.returncode}. See {log.name}\n" +
+                                       "\n".join(tail))
                 lines = process.stdout.strip().splitlines()
                 if not lines or not re.fullmatch(r"[0-9]+(?:\s+[0-9]+)+", lines[-1]):
                     raise RuntimeError(f"CADO-NFS did not return a factor list. See {log.name}")
@@ -103,9 +142,11 @@ def gnfs_split(n, threads, deadline, root):
                 status = "split"
             except subprocess.TimeoutExpired:
                 status = "timeout"
-                subprocess.run(["docker", "stop", "-t", "5", token], capture_output=True, timeout=15)
+                subprocess.run(["docker", "stop", "--signal=SIGINT", "--timeout=12", token],
+                               capture_output=True, timeout=20)
             finally:
-                subprocess.run(["docker", "rm", "-f", token], capture_output=True, timeout=15)
+                remove_container(token)
+                active.unlink()
         return factors, {"engine": "core5_gnfs", "status": status, "resumed": bool(latest),
                          "snapshot": latest, "workdir": str(directory),
                          "wall_s": time.monotonic() - started}

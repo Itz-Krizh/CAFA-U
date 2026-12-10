@@ -48,6 +48,12 @@ jobs:
           CASE: ${{ matrix.case }}
           LIMIT: ${{ matrix.limit }}
         run: /usr/bin/python3 benchmarks/core5_compare.py "$BITS" "$CASE" --timeout "$LIMIT"
+      - name: Report saved GNFS progress
+        if: always() && matrix.bits == 512
+        run: |
+          if [ -d gnfs-work ]; then
+            find gnfs-work -name core-v-last.log -exec tail -n 20 {} +
+          fi
       - uses: actions/upload-artifact@v4
         if: always() && matrix.bits == 512
         with:
