@@ -7,6 +7,7 @@ extern "C" {
 
 namespace c4 {
 
+inline bool gmp_curves_explicit = false;
 inline constexpr Stage gmp_schedule[] = {
     {2500, 400000}, {11000, 1500000}, {40000, 8000000}
 };

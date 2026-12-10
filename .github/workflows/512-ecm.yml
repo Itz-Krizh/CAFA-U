@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         bits: [44, 52, 60]
-        shard: [0, 1, 2]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - run: |
           apt-get update
@@ -67,7 +67,7 @@ jobs:
               --baseline competitors/cafa-frozen --bits 512 --small "$FACTOR_BITS" \
               --case "$case" --threads 4 --timeout 45
           done
-          if [[ "$FACTOR_BITS" == 52 && "$SHARD" == 0 ]]; then
+          if [ "$FACTOR_BITS" = 52 ] && [ "$SHARD" = 0 ]; then
             for round in 0 1 2; do
               /usr/bin/python3 benchmarks/core4_flint.py competitors/cafa competitors/flint-big \
                 --baseline competitors/cafa-frozen --bits 512 --small 52 \

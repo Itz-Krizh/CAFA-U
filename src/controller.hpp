@@ -34,7 +34,7 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   unsigned threads=std::clamp(setting("CAFA_COLLECT_THREADS",4),1u,16u),offset=0;
 #ifdef CAFA_HAVE_GMP_ECM
   for(unsigned i=0;i<c4::stages;++i){
-   auto stage=c4::gmp_schedule[i];unsigned count=c4::curves_per_stage*(i+1);
+   auto stage=c4::gmp_schedule[i];unsigned count=c4::curves_per_stage*(c4::gmp_curves_explicit?1:i+1);
    Z d=attempt("c4_gmp_ecm",count,stage.b1,[&]{return c4::gmp_campaign(v,stage,count,offset,threads,s);});
    offset+=count;
    if(proper(d,v)){++s.ecm;return d;}

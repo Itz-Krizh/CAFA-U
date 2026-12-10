@@ -110,7 +110,13 @@ int main(int argc,char** argv){try{
  if(a=="--filter-probe"){c3::filter_probe=true;continue;}
 #endif
  #ifdef CAFA_CORE_IV
- if(a=="--c4-curves"){c4::curves_per_stage=parse_num(val(),1,256);continue;}
+ if(a=="--c4-curves"){
+  c4::curves_per_stage=parse_num(val(),1,256);
+#ifdef CAFA_HAVE_GMP_ECM
+  c4::gmp_curves_explicit=true;
+#endif
+  continue;
+ }
  if(a=="--c4-stages"){c4::stages=parse_num(val(),1,3);continue;}
  if(a=="--c4-sieve"){c4::extended_sieve=true;continue;}
  if(a=="--c4-msiqs"){
