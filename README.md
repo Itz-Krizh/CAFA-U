@@ -50,6 +50,35 @@ For a large SIQS search, `--checkpoint DIR` enables a local journal. Resume with
 
 The elapsed time above is illustrative. Statuses are `complete_proven`, `complete_probable`, and `unresolved`. Component statuses are `prime`, `probable_prime`, and `unresolved_composite`. `complete_probable` means that no unresolved composite was returned, but at least one factor is probable rather than definitely prime. The JSON counter names refer to multiprecision chunk statistics; they do not count all native V10 chunk operations. Diagnostics go to stderr. Exit status 0 means a valid result record was emitted for each input, even if unresolved; `--require-complete` requests status 3 for unresolved results. Code 1 denotes an engine error and 2 invalid input/options. A batch may contain valid records before an input or engine error stops processing. A public C/C++ library ABI is not yet provided.
 
+## Core IV balanced 256-bit benchmark
+
+Core IV can use the optional threaded [msiqs](https://github.com/danaj/msiqs)
+backend by Dana Jacobsen, which is MIT licensed. Build it from a local checkout
+of the pinned source and pass `--c4-msiqs` to select it.
+
+```sh
+git clone https://github.com/danaj/msiqs.git ../msiqs
+git -C ../msiqs checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+cmake -S . -B build-c4 -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON \
+  -DCAFA_MSIQS_SOURCE="$(realpath ../msiqs)"
+cmake --build build-c4 --target cafa-c4 -j4
+python3 benchmarks/core4_balanced.py build-c4/cafa-c4 --threads 4 --cases 5 --limit 30
+```
+
+The benchmark requires Python and SymPy. It generates five independent
+256-bit semiprimes from 128-bit primes, verifies the returned factors against
+the generated pairs and checks each process's wall time against the requested
+limit. The build and benchmark run on Linux x86-64.
+
+For individual inputs, use `cafa-c4 --c4-msiqs --threads 4 --require-complete N`.
+The optional backend handles 225–256-bit composite residues in the auto
+profile. Core IV checks the returned partition exactly and processes the
+divisors through its existing recursive factorization path. If msiqs returns
+the input unsplit, Core IV tries its native search. Native sieve factor-base
+and position overrides are incompatible with this option. The msiqs attempt
+has its own work limits and reports elapsed time in the controller telemetry.
+Use a process-level timeout if you need a hard limit on an individual search.
+
 ## Verify
 
 ```sh
