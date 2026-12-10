@@ -120,6 +120,33 @@ Input SHA-256 `851378b1c95e3ce2a50b205233d5adda1c6676394fc2f660fd4057dbf4c22d4f`
 [Workflow run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48502813687) ·
 [Per-case CSV and audit summary](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48502813687/artifacts/16381332453)
 
+### Paired FLINT 3.6 comparison on the same 100 inputs
+
+Core IV was faster in all **99** pairs that both engines finished.
+The median per-input speedup was **6.24×**, with a range of
+3.49–9.67×.
+
+| Measure | Frozen Core IV with msiqs | FLINT 3.6.0 |
+| --- | ---: | ---: |
+| Correct factorizations | 100/100 | 99/100 |
+| Finished within 30 seconds | 100/100 | 0/100 |
+| Fastest | 5.86 s | 33.60 s |
+| Median | 12.51 s | 75.51 s |
+| 95th percentile | 16.58 s | 109.17 s |
+| Slowest completion | 19.61 s | 130.94 s |
+
+The benchmark reused the original corpus and frozen Core IV executable
+byte for byte. It ran both engines sequentially on the same Linux runner
+for each input, alternated order, and gave each engine four threads. The
+FLINT wrapper used the packaged `fmpz_factor` API, which includes primality
+proofs. The verification job checked both outputs against the same proven
+factors. FLINT reached the 180-second limit on one case. Timing statistics
+use completed runs, and speedups use pairs with two correct results.
+[FLINT API documentation](https://flintlib.org/doc/fmpz_factor/factor.html)
+
+[Paired workflow run](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48504903774) ·
+[All paired results and audit summary](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48504903774/artifacts/16385331640)
+
 ## Core IV vs FLINT 3.6
 
 On three balanced 256-bit semiprimes, Core IV with the optional msiqs backend
