@@ -14,7 +14,9 @@ from core5_compare import primes
 PROFILES = {
     "stock": (),
     "schedule": (
-        "--client-threads=1",
+        "tasks.polyselect.threads=1",
+        "tasks.sieve.las.threads=1",
+        "slaves.nrclients=4",
         "slaves.downloadretry=1",
         "tasks.sieve.qrange=12500",
     ),
@@ -44,7 +46,13 @@ def main():
 
     subprocess.run(["docker", "pull", IMAGE], check=True)
     options = PROFILES[args.profile]
-    factors, event = pilot(n, root, args.seconds, options)
+    try:
+        factors, event = pilot(n, root, args.seconds, options)
+    except subprocess.CalledProcessError:
+        log = root / str(n) / "core-v-last.log"
+        if log.exists():
+            print("\n".join(log.read_text(errors="replace").splitlines()[-20:]), flush=True)
+        raise
     if factors and factors != expected:
         raise RuntimeError("CADO returned a factorization that fails exact verification")
 

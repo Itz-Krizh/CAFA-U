@@ -5,6 +5,15 @@ on:
     branches: [rc5/core-v]
     paths: ['.github/workflows/core5-sieve-tuning.yml', 'benchmarks/core5_sieve_tuning.py']
   workflow_dispatch:
+    inputs:
+      profiles:
+        description: JSON list of profiles to run
+        type: string
+        default: '["stock", "schedule", "early-filter", "narrow"]'
+      case:
+        description: Synthetic seed index, 0 or 1
+        type: number
+        default: 0
 
 permissions:
   contents: read
@@ -16,8 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [stock, schedule, early-filter, narrow]
-        case: [0]
+        profile: ${{ fromJSON(inputs.profiles || '["schedule"]') }}
+        case: ${{ fromJSON(format('[{0}]', inputs.case || 0)) }}
     steps:
       - uses: actions/checkout@v4
       - run: |
