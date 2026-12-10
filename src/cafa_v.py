@@ -15,9 +15,14 @@ import time
 import uuid
 from pathlib import Path
 
+from cafa_gnfs_pilot import MIN_PILOT_BUDGET, newest_snapshot, prepare_sieve
+
 IMAGE = ("registry.gitlab.com/cado-nfs/cado-nfs/factoring-full"
          "@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449")
 GNFS_MIN_BITS = 289
+PILOT_MIN_BITS = 305
+SIQS_MAX_BITS = 320
+SIQS_PROBE_SECONDS = 12
 PRIME_LABELS = {"prime", "probable_prime"}
 
 
@@ -41,9 +46,11 @@ def unresolved(n):
     return {"value": str(n), "status": "unresolved_composite"}
 
 
-def base_split(executable, n, threads, deadline):
-    result = subprocess.run([executable, "--threads", str(threads), str(n)],
-                            text=True, capture_output=True, check=True,
+def base_split(executable, n, threads, deadline, *, pretest_only=False):
+    command = [executable, "--threads", str(threads)]
+    if pretest_only:
+        command.extend(("--sieve-positions", "0"))
+    result = subprocess.run([*command, str(n)], text=True, capture_output=True, check=True,
                             timeout=case_budget(deadline))
     record = json.loads(result.stdout)
     pieces = record["factors"]
@@ -80,7 +87,30 @@ def clear_stale_local_clients(directory, snapshot):
             db.execute("DELETE FROM slaves_client_hosts")
 
 
-def gnfs_split(n, threads, deadline, root):
+def run_gnfs_container(directory, threads, arguments, deadline, log_name):
+    active = directory / ".core-v-container"
+    token = "cafa-v-" + uuid.uuid4().hex
+    active.write_text(token + "\n")
+    command = [
+        "docker", "run", "--rm", "--name", token, "--network=none",
+        "--hostname", "cafa-gnfs-local", "--add-host", "cafa-gnfs-local:127.0.0.1",
+        "--cpus", str(threads), "--memory=8g", "--user", f"{os.getuid()}:{os.getgid()}",
+        "-v", f"{directory}:/work", IMAGE, *arguments,
+    ]
+    try:
+        with (directory / log_name).open("w") as log:
+            return subprocess.run(command, text=True, stdout=subprocess.PIPE,
+                                  stderr=log, timeout=case_budget(deadline))
+    except subprocess.TimeoutExpired:
+        subprocess.run(["docker", "stop", "--signal=SIGINT", "--timeout=12", token],
+                       capture_output=True, timeout=20)
+        raise
+    finally:
+        remove_container(token)
+        active.unlink()
+
+
+def gnfs_split(n, threads, deadline, root, *, adaptive=False):
     directory = root / str(n)
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / ".core-v.lock").open("a") as lock:
@@ -103,63 +133,71 @@ def gnfs_split(n, threads, deadline, root):
                 raise RuntimeError("invalid Core V container marker")
             remove_container(previous)
             active.unlink()
-        snapshots = []
-        for path in directory.glob("*.parameters_snapshot.*"):
-            suffix = path.name.rsplit(".", 1)[-1]
-            if suffix.isdecimal():
-                snapshots.append((int(suffix), path.name))
-        latest = max(snapshots)[1] if snapshots else None
+
+        def run(arguments, stop, log_name):
+            return run_gnfs_container(directory, threads, arguments, stop, log_name)
+
+        started = time.monotonic()
+        original_snapshot = newest_snapshot(directory)
+        state_path = directory / "core-v-sieve.json"
+        if state_path.is_file():
+            pilot = json.loads(state_path.read_text())
+        elif (adaptive and not original_snapshot and PILOT_MIN_BITS <= n.bit_length() <= SIQS_MAX_BITS
+              and deadline - started >= MIN_PILOT_BUDGET):
+            pilot = prepare_sieve(directory, n, threads, deadline, run)
+        else:
+            pilot = None
+
+        latest = newest_snapshot(directory)
         if latest:
             clear_stale_local_clients(directory, latest)
         options = (["/work/" + latest] if latest else
                    ["--nfs", "-t", str(threads), str(n), "workdir=/work"])
-        token = "cafa-v-" + uuid.uuid4().hex
-        active.write_text(token + "\n")
-        command = [
-            "docker", "run", "--rm", "--name", token, "--network=none",
-            "--hostname", "cafa-gnfs-local", "--add-host", "cafa-gnfs-local:127.0.0.1",
-            "--cpus", str(threads), "--memory=8g", "--user", f"{os.getuid()}:{os.getgid()}",
-            "-v", f"{directory}:/work", IMAGE, "cado-nfs.py", "--no-colors", *options,
-        ]
-        started = time.monotonic()
-        status = "error"
+        if pilot is not None:
+            options.extend(("tasks.sieve.run=true",
+                            f"tasks.sieve.adjust_strategy={int(pilot['adjust_strategy'])}"))
+        status = "timeout"
         factors = []
-        with (directory / "core-v-last.log").open("w") as log:
-            try:
-                process = subprocess.run(command, text=True, stdout=subprocess.PIPE,
-                                         stderr=log, timeout=case_budget(deadline))
-                if process.returncode:
-                    log_path = Path(log.name)
-                    tail = log_path.read_text(errors="replace").splitlines()[-8:]
-                    raise RuntimeError(f"CADO-NFS exited {process.returncode}. See {log.name}\n" +
-                                       "\n".join(tail))
-                lines = process.stdout.strip().splitlines()
-                if not lines or not re.fullmatch(r"[0-9]+(?:\s+[0-9]+)+", lines[-1]):
-                    raise RuntimeError(f"CADO-NFS did not return a factor list. See {log.name}")
-                factors = sorted(map(int, lines[-1].split()))
-                if not all(1 < factor < n for factor in factors) or math.prod(factors) != n:
-                    raise RuntimeError("CADO-NFS returned an invalid factorization")
-                status = "split"
-            except subprocess.TimeoutExpired:
-                status = "timeout"
-                subprocess.run(["docker", "stop", "--signal=SIGINT", "--timeout=12", token],
-                               capture_output=True, timeout=20)
-            finally:
-                remove_container(token)
-                active.unlink()
-        return factors, {"engine": "core5_gnfs", "status": status, "resumed": bool(latest),
-                         "snapshot": latest, "workdir": str(directory),
-                         "wall_s": time.monotonic() - started}
+        log_path = directory / "core-v-last.log"
+        try:
+            process = run(["cado-nfs.py", "--no-colors", *options], deadline, log_path.name)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            if process.returncode:
+                tail = log_path.read_text(errors="replace").splitlines()[-8:]
+                raise RuntimeError(f"CADO-NFS exited {process.returncode}. See {log_path}\n" +
+                                   "\n".join(tail))
+            lines = process.stdout.strip().splitlines()
+            if not lines or not re.fullmatch(r"[0-9]+(?:\s+[0-9]+)+", lines[-1]):
+                raise RuntimeError(f"CADO-NFS did not return a factor list. See {log_path}")
+            factors = sorted(map(int, lines[-1].split()))
+            if not all(1 < factor < n for factor in factors) or math.prod(factors) != n:
+                raise RuntimeError("CADO-NFS returned an invalid factorization")
+            status = "split"
+        event = {"engine": "core5_gnfs", "status": status, "resumed": bool(original_snapshot),
+                 "snapshot": latest, "workdir": str(directory),
+                 "wall_s": time.monotonic() - started}
+        if pilot is not None:
+            event["pilot"] = pilot
+        return factors, event
 
 
-def factor(executable, n, threads, timeout, root):
+def factor(executable, n, threads, timeout, root, *, adaptive=True):
     started = time.monotonic()
     deadline = started + timeout
     engine_attempts = []
+    bits = n.bit_length()
+    can_handoff = PILOT_MIN_BITS <= bits <= SIQS_MAX_BITS and shutil.which("docker") is not None
+    pretest_only = can_handoff and bits == SIQS_MAX_BITS
+    native_seconds = min(SIQS_PROBE_SECONDS, timeout / 4) if can_handoff else timeout
     try:
-        initial, engine_attempts = base_split(executable, n, threads, deadline)
+        initial, engine_attempts = base_split(executable, n, threads, started + native_seconds,
+                                              pretest_only=pretest_only)
     except subprocess.TimeoutExpired:
         initial = [unresolved(n)]
+        engine_attempts.append({"engine": "core5_native_probe", "bits": bits,
+                                "status": "timeout", "budget_s": native_seconds})
     result = []
     for piece in initial:
         remaining = int(piece["value"])
@@ -167,7 +205,7 @@ def factor(executable, n, threads, timeout, root):
                 or time.monotonic() >= deadline):
             result.append(piece)
             continue
-        factors, event = gnfs_split(remaining, threads, deadline, root)
+        factors, event = gnfs_split(remaining, threads, deadline, root, adaptive=adaptive)
         engine_attempts.append(event)
         if not factors:
             result.append(piece)
@@ -198,6 +236,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=900, help="wall seconds per input")
     parser.add_argument("--workdir", type=Path, default=cache / "cafa-v")
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--stock-gnfs", action="store_true",
+                        help="skip GNFS trials for a fresh work directory")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
@@ -205,7 +245,8 @@ def main():
     if not executable:
         parser.error("build the sibling cafa executable or pass --cafa")
     try:
-        result = factor(executable, args.number, args.threads, args.timeout, args.workdir.resolve())
+        result = factor(executable, args.number, args.threads, args.timeout,
+                        args.workdir.resolve(), adaptive=not args.stock_gnfs)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         print(f"Core V error: {error}", file=sys.stderr)
         return 1

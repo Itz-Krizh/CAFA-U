@@ -3,24 +3,108 @@ name: Core V adaptive GNFS
 on:
   push:
     branches: [rc5/adaptive-gnfs]
+    paths: ['src/cafa_v.py', 'src/cafa_gnfs_pilot.py', 'CMakeLists.txt', '.github/workflows/core5-adaptive.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
 
+env:
+  CADO_IMAGE: registry.gitlab.com/cado-nfs/cado-nfs/factoring-full@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449
+  N: '1419951229985969825709714315368409117884685644054119189756941961903332927666610952097592592121563'
+  P: '1074404844403618627088879104213264291842192485563'
+  Q: '1321616555791087596700543678076785041698715772001'
+
 jobs:
-  contract:
+  resume:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect the pinned GNFS phase and siever contract
+      - run: docker pull "$CADO_IMAGE"
+      - name: Measure matched LAS windows and resume the chosen sieve
         run: |
-          mkdir -p gnfs-contract
-          IMAGE="$(python3 -c 'import sys; sys.path.insert(0, "src"); from cafa_v import IMAGE; print(IMAGE)')"
-          N=1419951229985969825709714315368409117884685644054119189756941961903332927666610952097592592121563
-          docker pull "$IMAGE"
-          docker run --rm --network none --entrypoint sh "$IMAGE" -c 'find /usr/local -type f -name las -print'
-          docker run --rm --network none --hostname cafa-gnfs-local --add-host cafa-gnfs-local:127.0.0.1 --cpus 4 --user "$(id -u):$(id -g)" -v "$PWD/gnfs-contract:/work" "$IMAGE" cado-nfs.py --no-colors --nfs -t 4 "$N" workdir=/work tasks.sieve.run=false 2>&1 | tee gnfs-contract/stages.log
-          find gnfs-contract -maxdepth 1 -type f -printf '%f\n'
-          head -12 gnfs-contract/*.poly
-          cat gnfs-contract/*.parameters_snapshot.*
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import time
+          from pathlib import Path
+          sys.path.insert(0, "src")
+          from cafa_v import gnfs_split
+          n = int(os.environ["N"])
+          expected = sorted(int(os.environ[name]) for name in ("P", "Q"))
+          root = Path("gnfs-contract").resolve()
+          factors, first = gnfs_split(n, 4, time.monotonic() + 190, root, adaptive=True)
+          print(json.dumps(first), flush=True)
+          pilot = first.get("pilot", {})
+          if pilot.get("status") != "measured" or set(pilot["samples"]) != {"0", "2"}:
+              raise RuntimeError(f"could not complete the matched LAS trials: {pilot}")
+          if factors:
+              assert factors == expected
+          else:
+              factors, second = gnfs_split(n, 4, time.monotonic() + 25, root, adaptive=True)
+              print(json.dumps(second), flush=True)
+              assert second["resumed"] and second["pilot"] == pilot
+              assert not factors or factors == expected
+          PY
+      - name: Print CADO phase and trial diagnostics
+        if: always()
+        run: |
+          if [ -d gnfs-contract ]; then
+            find gnfs-contract -name 'core-v-*.log' -exec tail -n 20 {} +
+          fi
+  complete:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [adaptive, stock]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Core V command
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgmp-dev libecm1-dev
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout --detach 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_CORE_V=ON -DCAFA_GMP_ECM=ON \
+            -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa -j2
+          ./build/cafa-v --require-complete 8051
+          docker pull "$CADO_IMAGE"
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+      - name: Factor the original balanced 320-bit input
+        shell: bash
+        env:
+          TEST_PROFILE: ${{ matrix.profile }}
+        run: |
+          arguments=()
+          if [ "$TEST_PROFILE" = stock ]; then arguments+=(--stock-gnfs); fi
+          ./build/cafa-v --timeout 750 --threads 4 --workdir gnfs-run "${arguments[@]}" "$N" | tee result.json
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = json.loads(Path("result.json").read_text())
+          assert result["n"] == os.environ["N"]
+          assert result["status"] in {"complete_proven", "complete_probable"}, result
+          assert {entry["value"] for entry in result["factors"]} == {os.environ["P"], os.environ["Q"]}
+          assert all(attempt["engine"] != "core5_msiqs" for attempt in result["attempts"])
+          pilot = next(attempt.get("pilot") for attempt in result["attempts"]
+                       if attempt["engine"] == "core5_gnfs")
+          if os.environ["TEST_PROFILE"] == "adaptive":
+              assert pilot["status"] == "measured", pilot
+          else:
+              assert pilot is None
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-v-${{ matrix.profile }}-320
+          path: |
+            result.json
+            gnfs-run/*/core-v-*.log
+            gnfs-run/*/core-v-sieve.json
+          retention-days: 30
