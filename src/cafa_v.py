@@ -194,7 +194,7 @@ def docker_ready():
         return False
 
 
-def factor(executable, n, threads, timeout, root, *, adaptive=True):
+def factor(executable, n, threads, timeout, root, *, adaptive=False):
     started = time.monotonic()
     deadline = started + timeout
     engine_attempts = []
@@ -257,8 +257,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=900, help="wall seconds per input")
     parser.add_argument("--workdir", type=Path, default=cache / "cafa-v")
     parser.add_argument("--require-complete", action="store_true")
-    parser.add_argument("--stock-gnfs", action="store_true",
-                        help="skip GNFS trials for a fresh work directory")
+    parser.add_argument("--adaptive-gnfs", action="store_true",
+                        help="sample GNFS sieve shapes for a fresh work directory")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
@@ -267,7 +267,7 @@ def main():
         parser.error("build the sibling cafa executable or pass --cafa")
     try:
         result = factor(executable, args.number, args.threads, args.timeout,
-                        args.workdir.resolve(), adaptive=not args.stock_gnfs)
+                        args.workdir.resolve(), adaptive=args.adaptive_gnfs)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         print(f"Core V error: {error}", file=sys.stderr)
         return 1

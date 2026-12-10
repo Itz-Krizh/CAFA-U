@@ -95,6 +95,57 @@ python3 benchmarks/core5_sieve_tuning.py stock 0 /tmp/cafa-stock-320
 python3 benchmarks/core5_sieve_tuning.py late-filter 0 /tmp/cafa-late-filter-320
 ```
 
+## Adaptive GNFS experiment
+
+The `rc5/adaptive-gnfs` branch gives GNFS time to run on inputs near the SIQS
+crossover. With a running Docker daemon, the controller caps the initial
+SIQS attempt on 305–319-bit inputs at the smaller of 12 seconds and one quarter
+of the budget. At 320 bits it uses the inexpensive native pretest first.
+A smaller residual can still use the full native route.
+
+With `--adaptive-gnfs` and at least 180 seconds available for a fresh
+305–320-bit composite, Core V
+asks CADO-NFS to stop after polynomial selection. It uses the same polynomial
+and two matched special-q windows to compare default and variable sieve
+shapes. The variable shape must produce at least 12% more unique relations
+per second to be chosen. The result and checkpoint are reused on restart. Stock GNFS is the default.
+
+On the original balanced 320-bit input, both routes verified both factors.
+
+| Route | CPU model | Wall time |
+| --- | --- | ---: |
+| Stock | AMD EPYC 9V45 | 454.02 s |
+| Adaptive | Intel Xeon 6975P-C | 592.34 s |
+| Stock | AMD EPYC 9V74 | 536.05 s |
+| Adaptive | AMD EPYC 9V74 | 688.99 s |
+
+All four runs used four threads and separate GitHub-hosted VMs. Both adaptive
+runs selected the stock sieve shape, which produced more unique relations per
+second in the matched windows. In the latest run the two shapes collected
+10,184 in 3.38 s and 16,827 in 6.58 s, respectively. Full-run timings include
+the preparation and sampling costs.
+
+The OpenCL prototype compares bucket updates in global memory with updates in
+work-group local memory. It checks the output against a CPU reference, including
+many simultaneous hits on the same cell. Both kernels matched the reference on PoCL and on an Intel Arc 140V using
+Windows OpenCL directly. Across three batches on the Arc, each containing
+2,097,152 synthetic hits, the median of the nine-launch medians was 0.350 ms
+for global scores and 0.193 ms for local scores. Warm input-buffer setup took
+3.4–4.3 ms. These timings cover isolated bucket updates and buffer setup.
+
+Build Core V on `rc5/adaptive-gnfs` using the instructions below. Run the command with the decimal composite in `N`.
+For the optional GPU probe, install Python's NumPy and PyOpenCL packages and
+have an OpenCL GPU runtime available inside WSL.
+
+```bash
+./build/cafa-v --threads 4 --timeout 900 "$N"
+python3 benchmarks/core5_opencl_sieve.py --device gpu
+```
+
+- [Adaptive GNFS checks](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48627972845)
+- [First end-to-end verification](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48627408338)
+- [OpenCL correctness check](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48627314488)
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
@@ -104,7 +155,7 @@ Build and run from a Linux filesystem inside WSL.
 sudo apt update
 sudo apt install -y build-essential cmake git libgmp-dev libecm1-dev python3
 
-git clone -b rc5/core-v https://github.com/Itz-Krizh/CAFA-U.git
+git clone -b rc5/adaptive-gnfs https://github.com/Itz-Krizh/CAFA-U.git
 git clone https://github.com/danaj/msiqs.git
 git -C msiqs checkout --detach 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
 cd CAFA-U

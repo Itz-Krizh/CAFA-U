@@ -20,7 +20,30 @@ env:
   Q: '1321616555791087596700543678076785041698715772001'
 
 jobs:
+  defaults:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the stock default and adaptive opt-in
+        run: |
+          python3 - <<'PY'
+          import contextlib
+          import io
+          import sys
+          from unittest.mock import patch
+          sys.path.insert(0, "src")
+          import cafa_v
+          for options, enabled in (([], False), (["--adaptive-gnfs"], True)):
+              with patch.object(sys, "argv", ["cafa-v", "8051", *options]), \
+                   patch.object(cafa_v.shutil, "which", return_value="/bin/cafa"), \
+                   patch.object(cafa_v, "factor", return_value={"status": "complete_proven"}) as factor, \
+                   contextlib.redirect_stdout(io.StringIO()):
+                  assert cafa_v.main() == 0
+                  assert factor.call_args.kwargs == {"adaptive": enabled}
+          PY
   resume:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -94,6 +117,7 @@ jobs:
             find gnfs-contract -name 'core-v-*.log' -exec tail -n 20 {} +
           fi
   complete:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 17
     strategy:
@@ -120,7 +144,7 @@ jobs:
           TEST_PROFILE: ${{ matrix.profile }}
         run: |
           arguments=()
-          if [ "$TEST_PROFILE" = stock ]; then arguments+=(--stock-gnfs); fi
+          if [ "$TEST_PROFILE" = adaptive ]; then arguments+=(--adaptive-gnfs); fi
           ./build/cafa-v --timeout 750 --threads 4 --workdir gnfs-run "${arguments[@]}" "$N" | tee result.json
           python3 - <<'PY'
           import json
