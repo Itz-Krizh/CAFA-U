@@ -7,6 +7,7 @@ import math
 import random
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 from sympy import nextprime
@@ -64,9 +65,13 @@ def main():
     base = ["./build/cafa-v", "--workdir", "gnfs-work", n]
 
     def flint():
-        return trial("flint", ["docker", "run", "--rm", "--network=none",
-                              "--cpus=4", "cafa-flint-36", "4", n],
-                     factors, args.timeout, args.case)
+        name = "cafa-flint-benchmark-" + uuid.uuid4().hex
+        try:
+            return trial("flint", ["docker", "run", "--rm", "--network=none",
+                                  "--name", name, "--cpus=4", "cafa-flint-36", "4", n],
+                         factors, args.timeout, args.case)
+        finally:
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=15)
 
     if args.bits == 512:
         first_budget = 40
