@@ -1,0 +1,26 @@
+name: Core V adaptive GNFS
+
+on:
+  push:
+    branches: [rc5/adaptive-gnfs]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect the pinned GNFS phase and siever contract
+        run: |
+          mkdir -p gnfs-contract
+          IMAGE="$(python3 -c 'import sys; sys.path.insert(0, "src"); from cafa_v import IMAGE; print(IMAGE)')"
+          N=1419951229985969825709714315368409117884685644054119189756941961903332927666610952097592592121563
+          docker pull "$IMAGE"
+          docker run --rm --network none --entrypoint sh "$IMAGE" -c 'find /usr/local -type f -name las -print'
+          docker run --rm --network none --hostname cafa-gnfs-local --add-host cafa-gnfs-local:127.0.0.1 --cpus 4 --user "$(id -u):$(id -g)" -v "$PWD/gnfs-contract:/work" "$IMAGE" cado-nfs.py --no-colors --nfs -t 4 "$N" workdir=/work tasks.sieve.run=false 2>&1 | tee gnfs-contract/stages.log
+          find gnfs-contract -maxdepth 1 -type f -printf '%f\n'
+          head -12 gnfs-contract/*.poly
+          cat gnfs-contract/*.parameters_snapshot.*
