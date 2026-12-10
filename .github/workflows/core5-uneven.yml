@@ -70,10 +70,10 @@ jobs:
           from cafa_v import IMAGE, gnfs_split
 
           subprocess.run(["docker", "pull", IMAGE], check=True)
-          p = int(nextprime((1 << 80) - 83742581412713))
-          q = int(nextprime((1 << 80) - 299164052824337))
+          p = int(nextprime((1 << 100) - 83742581412713))
+          q = int(nextprime((1 << 100) - 299164052824337))
           with tempfile.TemporaryDirectory() as directory:
-              factors, event = gnfs_split(p * q, 4, time.monotonic() + 90, Path(directory))
+              factors, event = gnfs_split(p * q, 4, time.monotonic() + 150, Path(directory))
           assert factors == sorted((p, q)), event
           print(json.dumps({"verified": True, "bits": (p * q).bit_length(),
                             "wall_s": event["wall_s"]}))
