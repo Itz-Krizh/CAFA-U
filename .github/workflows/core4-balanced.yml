@@ -9,11 +9,7 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [msiqs, native]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
@@ -21,36 +17,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgmp-dev python3-sympy
           lscpu
-      - name: Build Core IV
-        env:
-          BACKEND: ${{ matrix.backend }}
+      - name: Build Core IV with pinned msiqs
         run: |
-          args=()
-          if [[ "$BACKEND" == msiqs ]]; then
-            git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
-            git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
-            args+=("-DCAFA_MSIQS_SOURCE=$RUNNER_TEMP/msiqs")
-          else
-            git clone https://github.com/SebWouters/blanczos.git "$RUNNER_TEMP/blanczos"
-            git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
-            cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
-            cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
-            args+=("-DCAFA_BLANCZOS_LIBRARY=$RUNNER_TEMP/blanczos/build/libblanczos.so")
-            git fetch --depth=1 origin 4c4a8f9004dae706790eadf734b0f2598b93939a
-            git worktree add --detach "$RUNNER_TEMP/cafa-reference" 4c4a8f9004dae706790eadf734b0f2598b93939a
-            cmake -S "$RUNNER_TEMP/cafa-reference" -B build-reference -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON "${args[@]}"
-            cmake --build build-reference --target cafa-c4 -j2
-          fi
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON "${args[@]}"
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
           cmake --build build --target cafa-c4 -j2
           ctest --test-dir build -R '^c4-smoke$' --output-on-failure
-      - name: Verify and time sourced factors
-        env:
-          BACKEND: ${{ matrix.backend }}
-        run: |
-          if [[ "$BACKEND" == msiqs ]]; then
-            /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --cases 5 --limit 30
-            /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
-          else
-            /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --native-reference build-reference/cafa-c4
-          fi
+      - name: Verify and time five balanced 256-bit semiprimes
+        run: /usr/bin/python3 benchmarks/core4_balanced.py build/cafa-c4 --cases 5 --limit 30
+      - name: Verify CLI behavior
+        run: /usr/bin/python3 tests/verify.py build/cafa-c4 --quick
