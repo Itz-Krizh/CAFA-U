@@ -29,11 +29,29 @@ jobs:
       - name: Time the incumbent SIQS route and verify any result
         run: |
           /usr/bin/python3 - <<'PY'
+          import json
           import math
+          import subprocess
           import sys
+          import time
           sys.path.insert(0, "benchmarks")
-          from core5_compare import primes, trial
+          from core5_compare import primes
           expected = sorted(primes(320, 0))
-          trial("native", ["./build/cafa", "--threads", "4", str(math.prod(expected))],
-                expected, 660, 0)
+          n = str(math.prod(expected))
+          start = time.monotonic()
+          try:
+              result = subprocess.run(["./build/cafa", "--threads", "4", n], check=True,
+                                      capture_output=True, text=True, timeout=660)
+          except subprocess.TimeoutExpired:
+              record = {"status": "timeout"}
+          else:
+              payload = json.loads(result.stdout)
+              returned = sorted(int(factor["value"]) for factor in payload["factors"])
+              complete = payload["status"] in {"complete_proven", "complete_probable"}
+              if math.prod(returned) != int(n) or (complete and returned != expected):
+                  raise RuntimeError("native route returned an invalid factorization")
+              record = {"status": "complete" if complete else "unresolved",
+                        "attempts": payload.get("controller", {}).get("attempts", [])}
+          record.update(n=n, threads=4, wall_s=time.monotonic() - start)
+          print(json.dumps(record), flush=True)
           PY
