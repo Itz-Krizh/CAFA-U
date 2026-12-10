@@ -1,0 +1,20 @@
+name: Core V OpenCL sieve prototype
+on:
+  push:
+    branches: [rc5/adaptive-gnfs]
+    paths: ['benchmarks/core5_opencl_sieve.py', '.github/workflows/core5-opencl.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  correctness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pyopencl pocl-opencl-icd
+      - name: Compare device scores with the CPU reference
+        run: |
+          /usr/bin/python3 benchmarks/core5_opencl_sieve.py --device cpu --tiles 8 --hits-per-tile 4096 --rounds 3
