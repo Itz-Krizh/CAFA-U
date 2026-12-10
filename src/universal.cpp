@@ -23,6 +23,9 @@ Z rho_big(const Z&n,uint64_t budget,bool use_chunks,Stats&s){gmp_randclass rand(
 #include "ecm.hpp"
 #ifdef CAFA_CORE_IV
 #include "c4_ecm.hpp"
+#ifdef CAFA_HAVE_MSIQS
+#include "c4_msiqs.hpp"
+#endif
 #endif
 #include "qs.hpp"
 #include "siqs.hpp"

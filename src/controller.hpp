@@ -46,6 +46,13 @@ static Z controller_split(const Z& v,uint64_t budget,bool chunks,Stats& s){
   return 0;
  }
 #endif
+#ifdef CAFA_HAVE_MSIQS
+ if(c4::use_msiqs && bits > 224 && bits <= 256) {
+  const unsigned threads = setting("CAFA_COLLECT_THREADS", 4);
+  Z d = attempt("c4_msiqs", 0, 0, [&]{ return c4::msiqs_split(v, threads); });
+  if(proper(d,v)) return d;
+ }
+#endif
  const unsigned early_curves=bits>160?16:bits>100?2:0;
  auto ecm=[&](unsigned count,unsigned offset)->Z{
   if(!count)return 0;

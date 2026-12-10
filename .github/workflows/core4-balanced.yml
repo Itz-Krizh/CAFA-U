@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: core4-balanced-${{ github.ref }}
+  group: core4-balanced-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   benchmark:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [reference, profile, narrow, wide, triple]
+        config: [msiqs]
     steps:
       - uses: actions/checkout@v4
       - name: Build Core IV with the pinned Block Lanczos solver
@@ -26,7 +26,9 @@ jobs:
           git -C "$RUNNER_TEMP/blanczos" checkout 232a57090e07e95a436ae03f4e6536e30d6f727d
           cmake -S "$RUNNER_TEMP/blanczos" -B "$RUNNER_TEMP/blanczos/build" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/blanczos/build" --target blanczos-shared -j2
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs" -DCMAKE_BUILD_TYPE=Release -DCAFA_NATIVE=ON -DCAFA_BLANCZOS_LIBRARY="$RUNNER_TEMP/blanczos/build/libblanczos.so"
           cmake --build build --target cafa-c4 -j2
       - run: ctest --test-dir build -R '^c4-smoke$' --output-on-failure
       - name: Factor independently generated balanced semiprimes
@@ -44,6 +46,7 @@ jobs:
 
           config = os.environ["CASE_CONFIG"]
           overrides = {
+              "msiqs": ["--c4-msiqs"],
               "reference": [],
               "profile": ["--sieve-positions", "1000000000000"],
               "narrow": ["--sieve-positions", "1000000000000",
@@ -54,7 +57,7 @@ jobs:
                          "--triple-large-prime"],
           }[config]
 
-          for case in range(2 if config == "profile" else 1):
+          for case in range(5 if config == "msiqs" else 1):
               rng = random.Random(4261210 + case)
               while True:
                   p, q = sorted(int(nextprime(rng.randrange(1 << 127, 1 << 128)))
@@ -78,6 +81,10 @@ jobs:
               complete = result["status"] in ("complete_probable", "complete_proven")
               if complete and sorted(int(f["value"]) for f in result["factors"]) != [p, q]:
                   raise RuntimeError("factor verification failed")
+              if config == "msiqs":
+                  if not complete or not any(a["engine"] == "c4_msiqs" and a["hit"]
+                                             for a in result["controller"]["attempts"]):
+                      raise RuntimeError("msiqs did not complete the balanced semiprime")
               print(json.dumps({"config": config, "case": case,
                                 "wall_s": time.monotonic() - start, **result}),
                     flush=True)

@@ -39,6 +39,9 @@ int main(int argc,char** argv){try{
  ;return 0;}if(a=="--help"){std::cout<<
 #if defined(CAFA_CORE_IV)
  "CAFA-U Core IV experimental 0.1; Usage: cafa-c4 [--c4-curves N] [--c4-stages N] [--c4-sieve] [--siqs-profile] [--profile auto|standard|balanced|extended]"
+#ifdef CAFA_HAVE_MSIQS
+ " [--c4-msiqs]"
+#endif
 #elif defined(CAFA_CORE_III_LP)
  "CAFA-U Core III experimental 0.6; Usage: cafa-c3-lp [--triple-large-prime] [--triple-span 2..16] [--lp-width-cap N] [--filter-probe] [--siqs-profile] [--pilot-bound N] [--dlp-effort N] [--profile auto|standard|balanced|extended]"
 #elif defined(CAFA_CORE_III_MATH)
@@ -102,6 +105,14 @@ int main(int argc,char** argv){try{
  if(a=="--c4-curves"){c4::curves_per_stage=parse_num(val(),1,256);continue;}
  if(a=="--c4-stages"){c4::stages=parse_num(val(),1,3);continue;}
  if(a=="--c4-sieve"){c4::extended_sieve=true;continue;}
+ if(a=="--c4-msiqs"){
+#ifdef CAFA_HAVE_MSIQS
+  c4::use_msiqs=true;
+  continue;
+#else
+  throw std::invalid_argument("c4-msiqs requires a build with CAFA_MSIQS_SOURCE");
+#endif
+ }
 #endif
  if(a=="--profile")profile=val();else if(a=="--threads")threads=parse_num(val(),1,16);else if(a=="--rho-steps")rho=parse_num(val(),0,1000000000);else if(a=="--sieve-positions")pos=parse_num(val(),0,1000000000000ULL);else if(a=="--factor-base")bound=parse_num(val(),1000,3000000);else if(a=="--checkpoint"){checkpoint=val();if(checkpoint.empty())throw std::invalid_argument("empty checkpoint path");}else if(a=="--require-complete")require=true;else if(a.starts_with("-"))throw std::invalid_argument("unknown option: "+a);else inputs.push_back(a);}
  #ifdef CAFA_CORE_II
@@ -117,6 +128,10 @@ int main(int argc,char** argv){try{
 #endif
  #ifdef CAFA_CORE_IV
  if(c4::extended_sieve&&(!controller_auto||!bound||pos==UINT64_MAX))throw std::invalid_argument("c4-sieve requires auto profile and explicit factor-base and sieve-positions");
+#endif
+#ifdef CAFA_HAVE_MSIQS
+ if(c4::use_msiqs&&(!controller_auto||bound||pos!=UINT64_MAX||c4::extended_sieve))
+  throw std::invalid_argument("c4-msiqs requires auto profile without native sieve budgets");
 #endif
  bool ext=profile=="extended";
  for(const char*k:{"CAFA_MEDIUM","CAFA_CHECKPOINT","CAFA_MATRIX_STATS","CAFA_THREADS","CAFA_OPT","CAFA_COLLECT_THREADS","CAFA_SPARSE_MATRIX","CAFA_BUCKET","CAFA_M","CAFA_LP","CAFA_SINGLE_LP","CAFA_SLACK","CAFA_ACCUM","CAFA_SIMD","CAFA_CO_SIMD"})unsetenv(k);
