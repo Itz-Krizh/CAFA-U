@@ -1,0 +1,49 @@
+name: Core V uneven 512-bit verification
+on:
+  push:
+    branches: [rc5/core-v]
+    paths: ['.github/workflows/core5-uneven.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    container: ubuntu:stonking-20261117.1
+    timeout-minutes: 8
+    steps:
+      - run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential cmake libgmp-dev libecm1-dev libflint-dev=3.6.0-2 python3-sympy
+      - uses: actions/checkout@v4
+      - name: Build Core V and FLINT driver in the same container
+        run: |
+          git clone https://github.com/danaj/msiqs.git "$RUNNER_TEMP/msiqs"
+          git -C "$RUNNER_TEMP/msiqs" checkout --detach 6051f4cdb825c41e9a3b0d4540448b4aa2b2064f
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCAFA_CORE_V=ON -DCAFA_GMP_ECM=ON \
+            -DCAFA_MSIQS_SOURCE="$RUNNER_TEMP/msiqs"
+          cmake --build build --target cafa -j2
+          c++ -O3 -std=c++20 benchmarks/flint_big_bench.cpp -o build/flint-big -lflint -lgmp
+      - name: Verify six uneven 512-bit splits and repeat the original case
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import math
+          import sys
+          sys.path.insert(0, "benchmarks")
+          from core4_flint import large_pair
+          from core5_compare import trial
+
+          pairs = [(width, case) for width in (44, 52, 60) for case in (7, 8)]
+          pairs.extend([(52, 0)] * 3)
+          for index, (width, case) in enumerate(pairs):
+              pair = large_pair(width, case)
+              n = str(math.prod(pair))
+              commands = [("core5", ["./build/cafa-v", "--timeout", "15", n]),
+                          ("flint", ["./build/flint-big", "4", n])]
+              if index % 2:
+                  commands.reverse()
+              for engine, command in commands:
+                  record = trial(engine, command, pair, 20, f"{width}:{case}:{index}")
+                  if record["status"] != "complete":
+                      raise RuntimeError(f"expected a completed {width}-bit extraction")
+          PY
