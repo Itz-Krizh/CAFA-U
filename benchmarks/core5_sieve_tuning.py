@@ -24,6 +24,7 @@ PROFILES = {
         "tasks.sieve.rels_wanted=1980000",
         "tasks.filter.add_ratio=0.07",
     ),
+    "late-filter": ("tasks.sieve.rels_wanted=2500000",),
     "narrow": (
         "tasks.lpb1=24",
         "tasks.sieve.mfb1=46",

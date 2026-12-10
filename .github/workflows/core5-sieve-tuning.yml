@@ -9,7 +9,7 @@ on:
       profiles:
         description: JSON list of profiles to run
         type: string
-        default: '["stock", "schedule", "early-filter", "narrow"]'
+        default: '["stock", "schedule", "early-filter", "late-filter", "narrow"]'
       case:
         description: Synthetic seed index, 0 or 1
         type: number
@@ -25,8 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.profiles || '["stock", "schedule", "early-filter", "narrow"]') }}
-        case: ${{ fromJSON(github.event_name == 'push' && '[1]' || format('[{0}]', inputs.case)) }}
+        profile: ${{ fromJSON(inputs.profiles || '["late-filter"]') }}
+        case: ${{ fromJSON(github.event_name == 'push' && '[0, 1]' || format('[{0}]', inputs.case)) }}
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -34,8 +34,10 @@ jobs:
           sudo apt-get install -y python3-sympy
           lscpu | grep -E '^CPU\(s\):|^Model name:'
       - name: Run CADO-NFS from scratch and verify the factors
-        run: |
-          /usr/bin/python3 benchmarks/core5_sieve_tuning.py "${{ matrix.profile }}" "${{ matrix.case }}" gnfs-profile
+        env:
+          TEST_PROFILE: ${{ matrix.profile }}
+          TEST_CASE: ${{ matrix.case }}
+        run: /usr/bin/python3 benchmarks/core5_sieve_tuning.py "$TEST_PROFILE" "$TEST_CASE" gnfs-profile
       - name: Report GNFS phase timing and final sieving yield
         if: always()
         run: |
