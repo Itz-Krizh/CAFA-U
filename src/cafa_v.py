@@ -183,12 +183,23 @@ def gnfs_split(n, threads, deadline, root, *, adaptive=False):
         return factors, event
 
 
+def docker_ready():
+    if shutil.which("docker") is None:
+        return False
+    try:
+        check = subprocess.run(["docker", "info"], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=2)
+        return check.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def factor(executable, n, threads, timeout, root, *, adaptive=True):
     started = time.monotonic()
     deadline = started + timeout
     engine_attempts = []
     bits = n.bit_length()
-    can_handoff = PILOT_MIN_BITS <= bits <= SIQS_MAX_BITS and shutil.which("docker") is not None
+    can_handoff = PILOT_MIN_BITS <= bits <= SIQS_MAX_BITS and docker_ready()
     pretest_only = can_handoff and bits == SIQS_MAX_BITS
     native_seconds = min(SIQS_PROBE_SECONDS, timeout / 4) if can_handoff else timeout
     try:
@@ -201,6 +212,16 @@ def factor(executable, n, threads, timeout, root, *, adaptive=True):
     result = []
     for piece in initial:
         remaining = int(piece["value"])
+        if (pretest_only and piece["status"] == "unresolved_composite"
+                and remaining.bit_length() < GNFS_MIN_BITS and time.monotonic() < deadline):
+            try:
+                verified, attempts = base_split(executable, remaining, threads, deadline)
+            except subprocess.TimeoutExpired:
+                result.append(piece)
+            else:
+                result.extend(verified)
+                engine_attempts.extend(attempts)
+            continue
         if (piece["status"] != "unresolved_composite" or remaining.bit_length() < GNFS_MIN_BITS
                 or time.monotonic() >= deadline):
             result.append(piece)

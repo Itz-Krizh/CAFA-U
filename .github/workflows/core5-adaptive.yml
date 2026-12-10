@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: core-v-adaptive-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CADO_IMAGE: registry.gitlab.com/cado-nfs/cado-nfs/factoring-full@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449
   N: '1419951229985969825709714315368409117884685644054119189756941961903332927666610952097592592121563'
@@ -21,6 +25,41 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+      - name: Check capped SIQS and small-residue fallback
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+          from unittest.mock import patch
+          sys.path.insert(0, "src")
+          import cafa_v
+          from cafa_v import unresolved
+
+          prime = (1 << 38) + 1
+          a, b = (1 << 141) + 1, (1 << 140) + 1
+          residue = a * b
+          n = prime * residue
+          assert n.bit_length() == 320
+          with patch.object(cafa_v, "docker_ready", return_value=True), \
+               patch.object(cafa_v, "base_split", side_effect=[
+                   ([{"value": str(prime), "status": "prime"}, unresolved(residue)], []),
+                   ([{"value": str(x), "status": "probable_prime"} for x in (a, b)], []),
+               ]) as base:
+              report = cafa_v.factor("cafa", n, 4, 90, Path("unused"))
+              assert report["status"] == "complete_probable"
+              assert base.call_args_list[0].kwargs == {"pretest_only": True}
+              assert base.call_args_list[1].args[1] == residue
+              assert "pretest_only" not in base.call_args_list[1].kwargs
+
+          n = (1 << 309) + 1
+          with patch.object(cafa_v, "docker_ready", return_value=True), \
+               patch.object(cafa_v, "base_split", side_effect=subprocess.TimeoutExpired("cafa", 12)), \
+               patch.object(cafa_v, "gnfs_split", return_value=([], {"engine": "core5_gnfs"})) as gnfs:
+              report = cafa_v.factor("cafa", n, 4, 90, Path("unused"))
+              assert report["attempts"][0]["budget_s"] == 12
+              assert gnfs.call_args.args[0] == n
+          PY
       - run: docker pull "$CADO_IMAGE"
       - name: Measure matched LAS windows and resume the chosen sieve
         run: |
