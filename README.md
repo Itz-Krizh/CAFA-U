@@ -202,6 +202,10 @@ python3 benchmarks/core4_flint.py build-c4/cafa-c4 build-c4/flint-big \
 
 [Paired FLINT timings and the balanced GNFS trial](docs/CORE_IV_512.md).
 
+## Core V experiment
+
+[Core V build instructions and 288–512-bit benchmark results](docs/CORE_V.md)
+
 ## Verify
 
 ```sh
