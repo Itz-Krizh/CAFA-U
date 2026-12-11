@@ -7,9 +7,6 @@ import math
 import statistics
 import time
 
-import numpy as np
-import pyopencl as cl
-
 from core5_siqs_sprint import N
 
 TILE = 4096
@@ -79,14 +76,28 @@ def square_root_mod(n, p):
     return root
 
 
+def factor_base(bound):
+    return [(p, square_root_mod(N % p, p)) for p in primes_through(bound)
+            if p == 2 or pow(N % p, (p - 1) // 2, p) == 1]
+
+
 def polynomial_inputs(bound, size):
-    roots = [(p, square_root_mod(N % p, p)) for p in primes_through(bound)
-             if p == 2 or pow(N % p, (p - 1) // 2, p) == 1]
-    selected = dict([(p, r) for p, r in roots if p >= 65000][:9])
+    return polynomial_from_roots(factor_base(bound), size)
+
+
+def polynomial_terms(roots):
+    selected = [(p, r) for p, r in roots if p >= 65000][:9]
     if len(selected) != 9:
         raise ValueError("factor base is too small for the polynomial")
-    a = math.prod(selected)
-    b = sum(r * (a // p) * pow(a // p, -1, p) for p, r in selected.items()) % a
+    a = math.prod(p for p, _ in selected)
+    terms = [(p, r * (a // p) * pow(a // p, -1, p) % a) for p, r in selected]
+    return a, terms
+
+
+def polynomial_from_roots(roots, size, signs=0):
+    a, terms = polynomial_terms(roots)
+    selected = {p for p, _ in terms}
+    b = sum(-term if signs >> i & 1 else term for i, (_, term) in enumerate(terms)) % a
     c, rem = divmod(b * b - N, a)
     if rem:
         raise RuntimeError("invalid SIQS polynomial")
@@ -100,6 +111,8 @@ def polynomial_inputs(bound, size):
 
 
 def cpu_scores(entries, size):
+    import numpy as np
+
     scores = np.zeros(size, dtype=np.uint32)
     for p, a, b, weight in entries:
         scores[a::p] += weight
@@ -109,6 +122,8 @@ def cpu_scores(entries, size):
 
 
 def opencl_device(kind):
+    import pyopencl as cl
+
     option = cl.device_type.GPU if kind == "gpu" else cl.device_type.CPU
     devices = [device for platform in cl.get_platforms() for device in platform.get_devices()
                if device.type & option]
@@ -118,6 +133,9 @@ def opencl_device(kind):
 
 
 def measure(device, entries, expected, rounds):
+    import numpy as np
+    import pyopencl as cl
+
     size = len(expected)
     wanted = max(32, size // TILE)
     cutoff = int(np.partition(expected, size - wanted)[size - wanted])

@@ -1,0 +1,32 @@
+name: Core V OpenCL relation recovery
+on:
+  push:
+    branches: [rc5/relation-recovery]
+    paths: ['benchmarks/core5_opencl_*.py', '.github/workflows/core5-relations.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-polynomial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pocl-opencl-icd
+      - name: Verify the same relations with resident and uploaded roots
+        shell: bash
+        run: |
+          python3 benchmarks/core5_opencl_relations.py --device cpu --polynomials 16 | tee resident.json
+          python3 benchmarks/core5_opencl_relations.py --device cpu --polynomials 16 --upload-roots | tee uploaded.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          resident, uploaded = [json.loads(Path(f"{name}.json").read_text()) for name in ("resident", "uploaded")]
+          assert resident["resident_roots"] and not uploaded["resident_roots"]
+          assert resident["verified"] and uploaded["verified"]
+          for key in ("factor_base", "polynomials", "candidates", "smooth", "one_large_prime", "two_large_primes"):
+              assert resident[key] == uploaded[key], key
+          assert resident["two_large_primes"] == 4, resident
+          PY
