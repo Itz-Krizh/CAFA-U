@@ -1,0 +1,41 @@
+name: Core V paired GNFS layout audit
+on:
+  push:
+    branches: [rc5/factorization-audit]
+    paths: ['benchmarks/core5_gnfs_layout.py', '.github/workflows/core5-gnfs-layout.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-sympy
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+      - name: Compare the two layouts on one four-thread runner
+        run: /usr/bin/python3 benchmarks/core5_gnfs_layout.py gnfs-layout --seconds 650 --reverse
+      - name: Check the exact 320-bit factors and primality independently
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from sympy import isprime
+          for row in json.loads(Path("gnfs-layout/results.json").read_text()):
+              if row["verified"]:
+                  p, q = map(int, row["returned_factors"])
+                  assert (p * q).bit_length() == 320
+                  assert p.bit_length() == q.bit_length() == 160
+                  assert isprime(p) and isprime(q)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-gnfs-layout
+          path: |
+            gnfs-layout/results.json
+            gnfs-layout/*/*/core-v-last.log
+          retention-days: 30
