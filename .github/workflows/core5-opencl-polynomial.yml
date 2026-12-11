@@ -1,0 +1,18 @@
+name: Core V OpenCL polynomial verification
+on:
+  push:
+    branches: [rc5/siqs-sprint]
+    paths: ['benchmarks/core5_opencl_polynomial.py', '.github/workflows/core5-opencl-polynomial.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arithmetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pyopencl pocl-opencl-icd
+      - run: /usr/bin/python3 benchmarks/core5_opencl_polynomial.py --device cpu --tiles 8 --rounds 3
