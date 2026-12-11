@@ -1,0 +1,74 @@
+name: Core V native development build
+on:
+  push:
+    branches: [rc5/sub100]
+    paths:
+      - '.github/workflows/core5-native-dev.yml'
+      - 'experiments/core5-native/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-build:
+    runs-on: windows-2022
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            git make perl python
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-gmp
+      - name: Build pinned native SIQS and a profiled derivative
+        shell: msys2 {0}
+        run: |
+          set -eu
+          git clone -q https://github.com/danaj/msiqs.git upstream-msiqs
+          cd upstream-msiqs
+          git checkout -q --detach 4e0abea785a48b3ab248db438a3eeb2b3dc30dc3
+          gcc --version
+          pacman -Q mingw-w64-ucrt-x86_64-gmp
+          mkdir -p ../core5-windows
+          cp LICENSE ../core5-windows/LICENSE.msiqs
+          for package in mingw-w64-ucrt-x86_64-gmp mingw-w64-ucrt-x86_64-winpthreads; do
+            pacman -Qi "$package" >> ../core5-windows/runtime-packages.txt
+            for license in $(pacman -Qlq "$package" | grep '/share/licenses/.*[^/]$'); do
+              cp "$license" "../core5-windows/$package-$(basename "$license")"
+            done
+          done
+          cp /ucrt64/bin/libgmp-10.dll /ucrt64/bin/libwinpthread-1.dll ../core5-windows/
+          python ../experiments/core5-native/profile.py .
+          common='-O3 -march=x86-64-v3 -mtune=alderlake -falign-loops=32 -DSIQS_PROGRESS_SECONDS=15'
+          for variant in control profile; do
+            extra=''
+            if [ "$variant" = profile ]; then extra='-DSIQS_TIMING'; fi
+            perl tools/build-siqs.pl --cc gcc --cflags "$common $extra" --ldflags '-s' --ldlibs '-lgmp -lm' \
+              --output "../core5-windows/cafa-native-$variant.exe" msiqs.c siqs.c lanczos.c pr32_iter.c tinyecm64.c
+            "../core5-windows/cafa-native-$variant.exe" -t 2 100160063 | grep -Fx '100160063: 10007 10009'
+          done
+          printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
+            'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core5-windows
+          path: core5-windows/
+          retention-days: 7
+      - name: Transfer the verified Windows development build
+        shell: msys2 {0}
+        run: |
+          python - <<'PY'
+          import base64, hashlib, io
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          buf = io.BytesIO()
+          with ZipFile(buf, 'w', ZIP_DEFLATED, compresslevel=9) as zipfile:
+              for path in sorted(Path('core5-windows').iterdir()):
+                  zipfile.write(path, path.name)
+          data = buf.getvalue()
+          encoded = base64.b64encode(data).decode('ascii')
+          print('CAFA_ZIP_SHA256=' + hashlib.sha256(data).hexdigest())
+          for i in range(0, len(encoded), 1536):
+              print(f'CAFA_ZIP {i // 1536:06} {encoded[i:i+1536]}')
+          PY
