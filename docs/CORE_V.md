@@ -146,6 +146,45 @@ python3 benchmarks/core5_opencl_sieve.py --device gpu
 - [First end-to-end verification](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48627408338)
 - [OpenCL correctness check](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48627314488)
 
+## 100-second sprint
+
+All timing runs used the same synthetic balanced 320-bit semiprime. The
+current stock GNFS reference completed it in 454.02 s on a four-thread
+EPYC 9V45 runner. The sprint checks both factors against the generated
+ground truth and records a result under 100 s only upon verified completion.
+
+| Engine | Environment | Configuration | Result |
+| --- | --- | --- | --- |
+| msiqs | Linux runners | Four threads, 2LP, 3LP, and 3LP with LTO | Each reached 360 s |
+| msiqs | Laptop, native Windows | Eight threads, 3LP | Reached 240 s |
+| msiqs | Laptop, native Windows | Four threads, 2LP | Reached 130 s |
+| YAFU | Linux runner | Four threads, AVX2/BMI2, 2LP | Reached 360 s |
+| YAFU | Linux runner | Four threads, AVX2/BMI2, 3LP | Reached 360 s |
+
+The SIQS trials reached their caps without a verified factorization. The result
+under 100 s remains open for this input.
+
+The OpenCL prototype now generates its sieve scores from the roots of a
+real SIQS polynomial for this input. On an Intel Arc 140V, it checked
+all 262,144 scores and returned the same shortlist of 64 candidates
+as the CPU reference. The median warm score-and-readback time was
+0.417 ms over nine runs. The test reuses one resident root table and
+covers scoring and candidate compaction. Relation factoring, merging,
+and the matrix solve remain outside this measurement. The repository
+harness also verifies the scores under PoCL.
+
+- [Updated msiqs comparison](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48746433764)
+- [Pinned Windows msiqs build](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48746731762/job/149852138501)
+- [YAFU comparison](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48753274046)
+- [OpenCL polynomial verification](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48753116310)
+
+On `rc5/siqs-sprint`, run the polynomial check with Python, NumPy, PyOpenCL,
+and an OpenCL runtime.
+
+```bash
+python3 benchmarks/core5_opencl_polynomial.py --device gpu
+```
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
