@@ -1,0 +1,60 @@
+name: Core V 100-second SIQS sprint
+on:
+  push:
+    branches: [rc5/siqs-sprint]
+    paths: ['.github/workflows/core5-siqs-sprint.yml', 'benchmarks/core5_siqs_sprint.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MSIQS_REV: 4e0abea785a48b3ab248db438a3eeb2b3dc30dc3
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {engine: msiqs, mode: '2lp', isa: native}
+          - {engine: msiqs, mode: '3lp', isa: native}
+          - {engine: msiqs, mode: '3lp', isa: lto}
+          - {engine: yafu, mode: '2lp', isa: avx2}
+          - {engine: yafu, mode: '3lp', isa: avx2}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare and identify the benchmark host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgmp-dev libecm1-dev perl
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+      - name: Build msiqs
+        if: matrix.engine == 'msiqs'
+        env:
+          VARIANT: ${{ matrix.isa }}
+        run: |
+          git clone https://github.com/danaj/msiqs.git /tmp/msiqs
+          git -C /tmp/msiqs checkout --detach "$MSIQS_REV"
+          flags="-O3 -march=native -falign-loops=32"
+          if [ "$VARIANT" = lto ]; then flags="$flags -flto"; fi
+          make -C /tmp/msiqs msiqs CFLAGS="$flags" -j4
+          cp /tmp/msiqs/msiqs ./bench-engine
+      - name: Build YAFU AVX2
+        if: matrix.engine == 'yafu'
+        run: |
+          git clone https://github.com/bbuhrow/yafu.git /tmp/yafu
+          git -C /tmp/yafu rev-parse HEAD
+          make -C /tmp/yafu yafu USE_AVX2=1 -j4
+          cp /tmp/yafu/yafu ./bench-engine
+      - name: Run and verify the 320-bit factorization
+        env:
+          ENGINE: ${{ matrix.engine }}
+          MODE: ${{ matrix.mode }}
+        shell: bash
+        run: python3 benchmarks/core5_siqs_sprint.py "$ENGINE" ./bench-engine --mode "$MODE" --timeout 360 | tee result.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: siqs-${{ matrix.engine }}-${{ matrix.mode }}-${{ matrix.isa }}
+          path: result.log
+          retention-days: 30
