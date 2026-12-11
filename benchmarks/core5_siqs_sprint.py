@@ -23,17 +23,19 @@ def main():
     if args.threads <= 0 or args.timeout <= 0:
         parser.error("threads and timeout must be positive")
 
+    expression = None
     if args.engine == "msiqs":
         command = [args.program, "-t", str(args.threads), "-vv"]
         options = {"default": [], "2lp": ["--2lp"], "3lp": ["--3lp"]}
         command += [*options[args.mode], str(N)]
     else:
         options = {"default": [], "2lp": ["-forceDLP"], "3lp": ["-forceTLP"]}
-        command = [args.program, f"siqs({N})", "-threads", str(args.threads), *options[args.mode]]
+        command = [args.program, "-threads", str(args.threads), *options[args.mode]]
+        expression = f"siqs({N})\n".encode()
 
     start = time.monotonic()
     try:
-        process = subprocess.run(command, capture_output=True, timeout=args.timeout)
+        process = subprocess.run(command, input=expression, capture_output=True, timeout=args.timeout)
     except subprocess.TimeoutExpired as error:
         stdout, stderr = error.stdout or b"", error.stderr or b""
         status = "timeout"
