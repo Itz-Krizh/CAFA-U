@@ -16,9 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {engine: msiqs, mode: '2lp', isa: native}
-          - {engine: msiqs, mode: '3lp', isa: native}
-          - {engine: msiqs, mode: '3lp', isa: lto}
           - {engine: yafu, mode: '2lp', isa: avx2}
           - {engine: yafu, mode: '3lp', isa: avx2}
     steps:
@@ -28,23 +25,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libgmp-dev libecm1-dev perl
           lscpu | grep -E '^CPU\(s\):|^Model name:'
-      - name: Build msiqs
-        if: matrix.engine == 'msiqs'
-        env:
-          VARIANT: ${{ matrix.isa }}
-        run: |
-          git clone https://github.com/danaj/msiqs.git /tmp/msiqs
-          git -C /tmp/msiqs checkout --detach "$MSIQS_REV"
-          flags="-O3 -march=native -falign-loops=32"
-          if [ "$VARIANT" = lto ]; then flags="$flags -flto"; fi
-          make -C /tmp/msiqs msiqs CFLAGS="$flags" -j4
-          cp /tmp/msiqs/msiqs ./bench-engine
       - name: Build YAFU AVX2
         if: matrix.engine == 'yafu'
         run: |
           git clone https://github.com/bbuhrow/yafu.git /tmp/yafu
-          git -C /tmp/yafu rev-parse HEAD
-          make -C /tmp/yafu yafu USE_AVX2=1 -j4
+          git -C /tmp/yafu checkout --detach f4d0d2b5dbba70f4f2f7e97e1cb973e3b8c7fb23
+          multiarch="$(gcc -print-multiarch)"
+          make -C /tmp/yafu yafu USE_AVX2=1 -j4 \
+            GMP_INCDIR="/usr/include/$multiarch" GMP_LIBDIR="/usr/lib/$multiarch"
           cp /tmp/yafu/yafu ./bench-engine
       - name: Run and verify the 320-bit factorization
         env:
@@ -58,3 +46,32 @@ jobs:
           name: siqs-${{ matrix.engine }}-${{ matrix.mode }}-${{ matrix.isa }}
           path: result.log
           retention-days: 30
+  windows-msiqs:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: git make perl mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gmp
+      - name: Build pinned standalone msiqs for the user's AVX2 laptop
+        shell: msys2 {0}
+        run: |
+          git clone https://github.com/danaj/msiqs.git /tmp/msiqs
+          git -C /tmp/msiqs checkout --detach "$MSIQS_REV"
+          make -C /tmp/msiqs msiqs CC=gcc CFLAGS="-O3 -march=x86-64-v3 -mtune=alderlake -falign-loops=32 -flto" LDFLAGS="-static" -j4
+          cp /tmp/msiqs/msiqs.exe bench-engine.exe
+          ./bench-engine.exe 8051
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msiqs-windows-avx2
+          path: bench-engine.exe
+          retention-days: 30
+      - name: Export the verified build for the laptop benchmark
+        shell: msys2 {0}
+        run: |
+          sha256sum bench-engine.exe
+          echo "::group::Compressed Windows benchmark executable"
+          gzip -9c bench-engine.exe | base64 -w 600 | sed 's/^/MSIQS-BIN /'
+          echo "::endgroup::"
