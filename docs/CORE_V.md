@@ -229,6 +229,38 @@ python benchmarks/core5_opencl_relations.py --polynomials 16 --fused
 - [100-second GNFS profiles](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48757187730)
 - [OpenCL relation verification](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48758568955)
 
+## Cofactor yield and the 100-second end-to-end attempt
+
+This experiment uses the original balanced 320-bit semiprime. Every accepted
+cofactor is prime-checked and multiplied back into its exact polynomial norm.
+The resulting signed factorization is checked as a square congruence modulo
+the benchmark integer before it can reach the matrix.
+
+On 32 polynomials, plain score, prime-power score, and norm-adjusted score
+all recovered the same total of eight partial relations using the first batch
+screen. A wider batch screen and Pollard p−1 raised the total to 17;
+none remained after singleton large-prime columns were removed. Increasing
+the shortlist to around 4,096 positions per polynomial also failed to
+produce a surviving relation in the 16-polynomial probe.
+
+| Arc 140V test | Polynomials | Verified relations | After singleton removal | Factors |
+| --- | ---: | ---: | ---: | --- |
+| First fused pipeline run | 256 | 83 | 0 | Unresolved |
+| Full 100-second run | 911 | 302 | 1 | Unresolved |
+
+The full run includes factor-base construction, OpenCL setup, all work on
+4 distinct polynomial families, CPU cofactor certification, filtering,
+and the matrix attempt. It spent 100.06 wall-clock seconds. The pass processed 484,595 candidates. The matrix produced 0 square dependencies.
+
+The matrix regression test constructs two relations modulo 77 with identical
+parity rows and recovers the factor pair 7 and 11 from their dependency.
+
+```bash
+python benchmarks/core5_relation_yield.py --opencl gpu --polynomials 2048 --pminus1 2048 --batch-factor 4
+```
+
+- [Relation yield and factor recovery checks](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48761029869)
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
