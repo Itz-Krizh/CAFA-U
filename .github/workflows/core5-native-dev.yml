@@ -53,6 +53,16 @@ jobs:
           perl tools/build-siqs.pl --cc gcc --cflags "$common" --ldflags '' --ldlibs '-lgmp -lm' \
             --output cafa-sparse-test.exe test_sparse.c lanczos.c pr32_iter.c tinyecm64.c
           ./cafa-sparse-test.exe
+          n=$(cat ../benchmarks/core5_sub100_development.txt)
+          for sparse in 0 1; do
+            code=0
+            CAFA_NATIVE_POLYS=32768 CAFA_NATIVE_SPARSE_AVX2="$sparse" \
+              ../core5-windows/cafa-native-profile.exe -t 2 -vv "$n" > "../prefix-$sparse.log" 2>&1 || code=$?
+            test "$code" -eq 1
+            grep '^# cafa profile ' "../prefix-$sparse.log" | tail -n 1 | cut -d ' ' -f 5-8 > "../prefix-counts-$sparse"
+          done
+          diff -u ../prefix-counts-0 ../prefix-counts-1
+          cat ../prefix-counts-0
           printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
             'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
       - uses: actions/upload-artifact@v4

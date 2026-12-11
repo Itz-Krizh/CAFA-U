@@ -17,6 +17,7 @@ OPTIONS = r'''
 static int cafa_sparse_avx2;
 static uint32_t cafa_sieve_block = SIQS_SIEVE_BLOCK_SIZE;
 static double cafa_fb_scale = 1.0;
+static uint32_t cafa_poly_cap;
 
 static int cafa_read_setting(const char *name, double low, double high, double *result) {
   const char *text = getenv(name);
@@ -34,10 +35,11 @@ static int cafa_read_setting(const char *name, double low, double high, double *
 }
 
 int cafa_native_settings(int journaling) {
-  double sparse = 0.0, block = cafa_sieve_block;
+  double sparse = 0.0, block = cafa_sieve_block, cap = 0.0;
   if (!cafa_read_setting("CAFA_NATIVE_SPARSE_AVX2", 0, 1, &sparse) ||
       !cafa_read_setting("CAFA_NATIVE_BLOCK_KIB", 0, 128, &block) ||
-      !cafa_read_setting("CAFA_NATIVE_FB_SCALE", 0.75, 1.25, &cafa_fb_scale))
+      !cafa_read_setting("CAFA_NATIVE_FB_SCALE", 0.75, 1.25, &cafa_fb_scale) ||
+      !cafa_read_setting("CAFA_NATIVE_POLYS", 1, 8000000, &cap))
     return 0;
   if (getenv("CAFA_NATIVE_BLOCK_KIB") != NULL) {
     if (block != (uint32_t)block || (block != 0 && block < 4)) {
@@ -57,14 +59,19 @@ int cafa_native_settings(int journaling) {
   }
 #endif
   cafa_sparse_avx2 = (int)sparse;
-  if (journaling && (cafa_fb_scale != 1.0 || cafa_sparse_avx2 ||
+  if (cap != (uint32_t)cap) {
+    fprintf(stderr, "Core V: polynomial limit must be a whole number\\n");
+    return 0;
+  }
+  cafa_poly_cap = (uint32_t)cap;
+  if (journaling && (cafa_fb_scale != 1.0 || cafa_sparse_avx2 || cafa_poly_cap ||
                      cafa_sieve_block != SIQS_SIEVE_BLOCK_SIZE)) {
     fprintf(stderr, "Core V: experimental settings require a cold run\n");
     return 0;
   }
-  if (cafa_fb_scale != 1.0 || cafa_sparse_avx2 || cafa_sieve_block != SIQS_SIEVE_BLOCK_SIZE)
-    printf("# cafa settings block_bytes=%u sparse_avx2=%d fb_scale=%.6f\n",
-           cafa_sieve_block, cafa_sparse_avx2, cafa_fb_scale);
+  if (cafa_fb_scale != 1.0 || cafa_sparse_avx2 || cafa_poly_cap || cafa_sieve_block != SIQS_SIEVE_BLOCK_SIZE)
+    printf("# cafa settings block_bytes=%u sparse_avx2=%d fb_scale=%.6f poly_cap=%u\n",
+           cafa_sieve_block, cafa_sparse_avx2, cafa_fb_scale, cafa_poly_cap);
   return 1;
 }
 '''
@@ -148,6 +155,27 @@ def siqs(text):
 }
 
 static NOINLINE void siqs_run_blocked_sieve(""")
+    text = replace_once(text,
+        "static uint64_t siqs_polynomial_limit(const siqs_parameters_t *p) {\n  uint64_t limit;",
+        """static uint64_t siqs_polynomial_limit(const siqs_parameters_t *p) {
+  uint64_t limit;
+  if (cafa_poly_cap != 0 && p->bits >= 311U && p->bits <= 330U && p->max_large_primes == 2)
+    return cafa_poly_cap;""")
+    text = replace_once(text,
+        """  while (!factor_found
+#ifdef DMSIQS
+         && (result.distributed == NULL || !result.distributed->failed)""",
+        """  while (!factor_found
+         && !(cafa_poly_cap != 0 && bits >= 311U && bits <= 330U &&
+              (options & SIQS_OPTION_3LP) == 0)
+#ifdef DMSIQS
+         && (result.distributed == NULL || !result.distributed->failed)""")
+    text = replace_once(text,
+        "      siqs_collection_end(ctx, target,\n                          ctx->factor_found",
+        """      if (cafa_poly_cap && poly_count >= cafa_poly_cap && verbose > 1)
+        siqs_print_relation_report(ctx, target, poly_count);
+      siqs_collection_end(ctx, target,
+                          ctx->factor_found""")
     return text
 
 
