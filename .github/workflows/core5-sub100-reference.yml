@@ -1,0 +1,53 @@
+name: Core V sub100 development reference
+on:
+  push:
+    branches: [rc5/sub100]
+    paths: ['.github/workflows/core5-sub100-reference.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise the cofactor and exact matrix tests
+        run: python3 benchmarks/core5_cofactor_test.py
+      - name: Time and verify cold stock CADO on the development input
+        run: |
+          lscpu | grep -E '^CPU\(s\):|^Model name:'
+          PYTHONPATH=benchmarks python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          import time
+          from core5_gnfs_experiment import IMAGE, pilot
+          from core5_sub100_bench import verify_factors
+
+          root = Path("cold-cado-reference").resolve()
+          n = int(Path("benchmarks/core5_sub100_development.txt").read_text())
+          start = time.monotonic()
+          root.mkdir()
+          subprocess.run(["docker", "pull", IMAGE], check=True)
+          provisioned = time.monotonic()
+          factors, result = pilot(n, root, 900, ())
+          verified = verify_factors(n, factors)
+          record = {"hosted": True, "engine": "CADO-NFS", "profile": "stock", "image": IMAGE,
+                    "n": str(n), "threads": 4, "memory_limit_bytes": 8589934592,
+                    "budget_s": 900, "verified": verified, "factors": [str(p) for p in factors],
+                    "provisioning_s": provisioned - start,
+                    "verified_wall_s": time.monotonic() - start, **result}
+          (root / "result.json").write_text(json.dumps(record, indent=2) + "\n")
+          print(json.dumps(record))
+          if factors and not verified:
+              raise SystemExit("factorization failed independent verification")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core5-sub100-reference
+          path: |
+            cold-cado-reference/result.json
+            cold-cado-reference/*/core-v-last.log
+          retention-days: 30

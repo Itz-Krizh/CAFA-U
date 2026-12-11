@@ -17,7 +17,8 @@ from core5_opencl_polynomial import (KERNEL, TILE, factor_base, polynomial_from_
                                     polynomial_prime_target, primes_through, square_root_mod)
 from core5_opencl_relations import (LARGE_PRIME, PRIME_WITNESS_LIMIT, RECOVERY, RelationSieve, is_prime,
                                    large_primes, score_reference)
-from core5_siqs_sprint import N, P, Q
+from core5_siqs_sprint import N
+from core5_sub100_bench import verify_factors
 
 
 def power_strikes(polynomial, entries, size):
@@ -313,6 +314,19 @@ def try_dependency_split(modulus, relations):
     return [], dependencies
 
 
+def analyze_matrix(modulus, relations, partials):
+    survivors = peel_singletons(partials)
+    parities = [tuple(prime for prime, exponent in relations[i][1].items() if exponent & 1)
+                for i in survivors]
+    active_columns = len({prime for row in parities for prime in row})
+    core = peel_singletons(parities)
+    factors, dependencies = try_dependency_split(modulus, [relations[survivors[i]] for i in core])
+    stats = {"after_singleton_peel": len(survivors), "active_columns": active_columns,
+             "after_all_column_peel": len(core), "square_dependencies": dependencies,
+             "rank": None if factors else len(survivors) - dependencies}
+    return factors, stats
+
+
 def residues_from_hits(polynomial, size, entries, hits):
     a, b, c = polynomial
     remainders = {}
@@ -338,21 +352,21 @@ def run_opencl(args, started, base, prime_product, pminus1, prime_filter_above):
     phases = defaultdict(float)
     status = "sample_exhausted"
     previous = candidate_count = completed = 0
-    survivors, factors = [], []
-    dependencies = last_solve = 0
+    factors, stats = [], {}
+    last_solve = -1
 
     def solve_collected():
         phase_start = time.perf_counter()
-        survivors = peel_singletons(partials)
-        factors, dependencies = try_dependency_split(N, [relations[i] for i in survivors])
+        outcome = analyze_matrix(args.n, relations, partials)
         phases["filter_and_solve"] += time.perf_counter() - phase_start
-        return survivors, factors, dependencies
+        return outcome
 
     with OpenCL(KERNEL + RECOVERY, args.opencl) as device:
         sieve = RelationSieve(device, args.tiles, len(base) - args.a_factors,
-                              min(size, args.candidates * 8 + 64), args.a_factors)
+                              min(size, args.candidates * 8 + 64), args.a_factors,
+                              bucketed=args.bucketed)
         for index in range(args.polynomials):
-            if time.perf_counter() - started >= 100:
+            if time.perf_counter() - started >= args.seconds:
                 status = "budget_exhausted"
                 break
             block, order = divmod(index, family_size)
@@ -363,7 +377,7 @@ def run_opencl(args, started, base, prime_product, pminus1, prime_filter_above):
                 offset = block * args.a_factors
                 polynomial, entries = polynomial_from_roots(base, size, offset=offset,
                                                           minimum_prime=args.a_prime_min,
-                                                          factor_count=args.a_factors)
+                                                          factor_count=args.a_factors, modulus=args.n)
                 a, deltas = sieve.prepare_family(base, entries, offset, args.a_prime_min)
                 a_primes = tuple(factor_over_base(a, base_primes))
                 b = polynomial[1] // 2
@@ -377,7 +391,7 @@ def run_opencl(args, started, base, prime_product, pminus1, prime_filter_above):
                 wrap, b = divmod(b + direction * deltas[bit], a)
                 rotation = (bit, direction, wrap)
             previous = signs
-            c, rem = divmod(b * b - N, a)
+            c, rem = divmod(b * b - args.n, a)
             if rem:
                 raise RuntimeError("invalid GPU polynomial")
             polynomial = (a, 2 * b, c)
@@ -394,42 +408,45 @@ def run_opencl(args, started, base, prime_product, pminus1, prime_filter_above):
                                                  pminus1, prime_filter_above)
             phases["cofactor_screen"] += time.perf_counter() - phase_start
             phase_start = time.perf_counter()
-            for i, factors in verified.items():
-                if any(not is_prime(p) for p in factors):
+            for i, partial in verified.items():
+                if any(not is_prime(p) for p in partial):
                     raise RuntimeError("invalid relation cofactor")
                 x = i - size // 2
                 norm = (a * x + 2 * b) * x + c
                 primes = chain(a_primes, (entries[index][0] for index in hits[i]))
-                certificate = relation_certificate(a * x + b, a, norm, candidates[i], factors, N, 1, primes)
+                certificate = relation_certificate(a * x + b, a, norm, candidates[i], partial,
+                                                   args.n, 1, primes)
                 relations.append(certificate)
-                partials.append(factors)
+                partials.append(partial)
             phases["certification"] += time.perf_counter() - phase_start
             completed += 1
             candidate_count += len(candidates)
             if completed % 256 == 0:
-                survivors, factors, dependencies = solve_collected()
+                factors, stats = solve_collected()
                 last_solve = completed
                 if factors:
                     break
     if last_solve != completed:
-        survivors, factors, dependencies = solve_collected()
-    if factors and factors != [P, Q]:
-        raise RuntimeError("factorization disagrees with the synthetic ground truth")
+        factors, stats = solve_collected()
+    if factors and not verify_factors(args.n, factors):
+        raise RuntimeError("factorization failed independent verification")
     elapsed = time.perf_counter() - started
     digest = hashlib.sha256()
     for lhs, exponents in sorted((lhs, sorted(exponents.items())) for lhs, exponents in relations):
         digest.update(json.dumps((lhs, exponents)).encode() + b"\n")
-    return {"device": device.device, "bits": N.bit_length(), "status": "complete" if factors else status,
+    return {"device": device.device, "bits": args.n.bit_length(), "n": str(args.n),
+            "status": "complete" if factors else status, "budget_s": args.seconds,
             "polynomials": completed, "positions_per_polynomial": size, "families": len(cutoffs), "cutoffs": cutoffs,
             "candidates": candidate_count, "verified_relations": len(relations),
             "factor_base_bound": args.bound, "candidate_target": args.candidates,
             "relations_by_large_prime_count": [sum(len(row) == count for row in partials) for count in range(4)],
-            "after_singleton_peel": len(survivors), "square_dependencies": dependencies,
+            "factor_base_primes": len(base), **stats,
             "median_opencl_pass_s": statistics.median(times) if times else None,
             "opencl_pass_total_s": sum(times), "phase_s": dict(phases),
             "cofactor_mode": args.cofactor_mode, "batch_product_bits": prime_product.bit_length(),
             "a_prime_min": args.a_prime_min,
             "a_factors": args.a_factors,
+            "bucketed": args.bucketed,
             "relation_sha256": digest.hexdigest(),
             "elapsed_s": elapsed, "factors": [str(p) for p in factors],
             "under_100_s": bool(factors and elapsed < 100)}
@@ -451,12 +468,17 @@ def main():
                         help="prime threshold for nine factors or center for twelve factors")
     parser.add_argument("--a-factors", type=int, choices=(9, 12), default=9)
     parser.add_argument("--opencl", choices=("gpu", "cpu"))
+    parser.add_argument("--n", type=int, default=N)
+    parser.add_argument("--seconds", type=float, default=100, help="OpenCL collection wall budget")
+    parser.add_argument("--bucketed", action="store_true")
     args = parser.parse_args()
+    if args.n < 0 or args.n.bit_length() != 320 or args.n % 2 == 0 or not 0 < args.seconds < float("inf"):
+        parser.error("expected an odd 320-bit modulus and a finite positive time budget")
     if args.a_prime_min is None:
         if not 1 <= args.tiles <= 128:
             parser.error("invalid OpenCL tile count")
-        args.a_prime_min = polynomial_prime_target(args.tiles * TILE, args.a_factors)
-    max_polynomials = 16384 if args.opencl else 2048
+        args.a_prime_min = polynomial_prime_target(args.tiles * TILE, args.a_factors, args.n)
+    max_polynomials = 32768 if args.opencl else 2048
     if not (1 <= args.polynomials <= max_polynomials and 1 <= args.tiles <= 128
             and 70000 <= args.bound <= 6000000
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
@@ -470,12 +492,14 @@ def main():
         parser.error("polynomial A options require an OpenCL device")
     if args.cofactor_mode == "wide-single" and (not args.opencl or args.pminus1):
         parser.error("wide-single requires OpenCL and does not split composite cofactors")
+    if args.bucketed and not args.opencl:
+        parser.error("sparse buckets require OpenCL")
     started = time.perf_counter()
-    modulus = N * args.multiplier
+    modulus = args.n * args.multiplier
     step = 2 if args.double_step else 1
     if step == 2 and (args.multiplier == 1 or modulus % 4 != 1):
         parser.error("double step requires multiplier 155 and modulus congruent to 1 mod 4")
-    base = factor_base(args.bound) if args.multiplier == 1 else multiplier_roots(args.bound, modulus)
+    base = factor_base(args.bound, args.n) if args.multiplier == 1 else multiplier_roots(args.bound, modulus)
     batch_ceiling = args.batch_factor * args.bound
     prime_product = (0 if args.cofactor_mode == "wide-single" else
                      batch_prime_product(modulus, args.bound, batch_ceiling,
@@ -493,7 +517,7 @@ def main():
     for j in range(args.polynomials):
         signs = j ^ (j >> 1)
         if args.multiplier == 1:
-            polynomial, entries = polynomial_from_roots(base, size, signs)
+            polynomial, entries = polynomial_from_roots(base, size, signs, modulus=args.n)
         else:
             polynomial, entries = multiplier_polynomial(base, size, signs, modulus, step)
         plain = score_reference(entries, size)
@@ -518,7 +542,7 @@ def main():
             norm = (a * x + b) * x + c
             if lhs * lhs - modulus != step * step * a * norm:
                 raise RuntimeError("incorrect polynomial")
-            ready[i] = relation_certificate(lhs, a, norm, remainders[i], factors, N, step, base_primes)
+            ready[i] = relation_certificate(lhs, a, norm, remainders[i], factors, args.n, step, base_primes)
         for name, positions in shortlists.items():
             mode = modes[name]
             mode[0] += len(positions)
@@ -535,15 +559,15 @@ def main():
     verified_factors = []
     for name, values in modes.items():
         survivors = peel_singletons(retained[name])
-        factors, dependencies = try_dependency_split(N, [certificates[name][i] for i in survivors])
+        factors, dependencies = try_dependency_split(args.n, [certificates[name][i] for i in survivors])
         profiles[name] = {**dict(zip(names, values)), "after_singleton_peel": len(survivors),
                           "square_dependencies": dependencies}
         if factors:
-            if factors != [P, Q]:
-                raise RuntimeError("factorization disagrees with the synthetic ground truth")
+            if not verify_factors(args.n, factors):
+                raise RuntimeError("factorization failed independent verification")
             verified_factors = factors
     elapsed = time.perf_counter() - started
-    print(json.dumps({"bits": N.bit_length(), "polynomials": args.polynomials,
+    print(json.dumps({"bits": args.n.bit_length(), "n": str(args.n), "polynomials": args.polynomials,
                       "positions_per_polynomial": size, "factor_base_bound": args.bound,
                       "multiplier": args.multiplier, "step": step, "pminus1": args.pminus1,
                       "batch_bound": args.batch_factor * args.bound, "elapsed_s": elapsed,

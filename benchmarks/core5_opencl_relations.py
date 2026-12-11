@@ -18,6 +18,7 @@ from core5_opencl_host import OpenCL, uint
 
 MAX_HITS = 64
 LARGE_PRIME = 218095855
+BUCKET_CAPACITY = 8192
 
 RECOVERY = r"""
 #define MAX_HITS 64
@@ -75,15 +76,42 @@ __kernel void recover(__global const uint4 *roots, uint nroots, uint root_stride
     }
 }
 
-__kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint capacity,
+inline void bucket_strike(uint position, uint prime_index, uint stride,
+                          __global uint *sizes, __global uint *buckets, __global uint *status) {
+    const uint tile = position / TILE;
+    const uint offset = atomic_inc((volatile __global uint *)(sizes + tile));
+    if (offset < stride)
+        buckets[tile * stride + offset] = prime_index * TILE + position % TILE;
+    else
+        atomic_or((volatile __global uint *)status, 1u);
+}
+
+__kernel void scatter_sparse(__global const uint4 *roots, uint first_sparse, uint nroots,
+                             uint size, uint stride, __global uint *sizes,
+                             __global uint *buckets, __global uint *status) {
+    const uint index = first_sparse + get_global_id(0);
+    if (index >= nroots) return;
+    const uint4 entry = roots[index];
+    for (uint pos = entry.y; pos < size; pos += entry.x)
+        bucket_strike(pos, index, stride, sizes, buckets, status + 1);
+    if (entry.y != entry.z) {
+        for (uint pos = entry.z; pos < size; pos += entry.x)
+            bucket_strike(pos, index, stride, sizes, buckets, status + 1);
+    }
+}
+
+__kernel void fused(__global const uint4 *roots, uint nscan, uint cutoff, uint capacity,
                     __global uint *positions, __global uint *count,
-                    __global uint *counts, __global uint *hits) {
-    const uint first = get_group_id(0) * TILE;
+                    __global uint *counts, __global uint *hits, uint bucket_capacity,
+                    __global const uint *sizes, __global const uint *buckets) {
+    const uint tile = get_group_id(0), first = tile * TILE;
     const uint lane = get_local_id(0), stride = get_local_size(0);
+    const uint bucket_size = bucket_capacity ? min(sizes[tile], bucket_capacity) : 0;
+    const uint bucket_offset = tile * bucket_capacity;
     __local uint cells[TILE];
     for (uint i = lane; i < TILE; i += stride) cells[i] = 0;
     barrier(CLK_LOCAL_MEM_FENCE);
-    for (uint index = lane; index < nroots; index += stride) {
+    for (uint index = lane; index < nscan; index += stride) {
         const uint4 entry = roots[index];
         const uint p = entry.x, base = first % p;
         const uint a = entry.y >= base ? entry.y - base : entry.y + p - base;
@@ -94,6 +122,10 @@ __kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint 
             for (uint j = b; j < TILE; j += p)
                 atomic_add((volatile __local uint *)(cells + j), entry.w);
         }
+    }
+    for (uint i = lane; i < bucket_size; i += stride) {
+        const uint strike = buckets[bucket_offset + i];
+        atomic_add((volatile __local uint *)(cells + strike % TILE), roots[strike / TILE].w);
     }
     barrier(CLK_LOCAL_MEM_FENCE);
     for (uint i = lane; i < TILE; i += stride) {
@@ -108,7 +140,7 @@ __kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint 
         cells[i] = slot;
     }
     barrier(CLK_LOCAL_MEM_FENCE);
-    for (uint index = lane; index < nroots; index += stride) {
+    for (uint index = lane; index < nscan; index += stride) {
         const uint4 entry = roots[index];
         const uint p = entry.x, base = first % p;
         const uint a = entry.y >= base ? entry.y - base : entry.y + p - base;
@@ -117,6 +149,10 @@ __kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint 
         if (a != b) {
             for (uint j = b; j < TILE; j += p) record(cells[j], counts, hits, index);
         }
+    }
+    for (uint i = lane; i < bucket_size; i += stride) {
+        const uint strike = buckets[bucket_offset + i];
+        record(cells[strike % TILE], counts, hits, strike / TILE);
     }
 }
 """
@@ -188,19 +224,23 @@ def score_reference(entries, size):
 
 
 class RelationSieve:
-    def __init__(self, device, tiles, nroots, capacity, family_bits=9):
+    def __init__(self, device, tiles, nroots, capacity, family_bits=9, *, bucketed=False):
         self.device = device
         self.size = tiles * TILE
         self.tiles = tiles
         self.capacity = capacity
         self.nroots = nroots
         self.family_bits = family_bits
+        self.bucket_capacity = BUCKET_CAPACITY if bucketed else 0
+        self.first_sparse = nroots
+        if bucketed and nroots > (1 << 32) // TILE:
+            raise ValueError("prime index cannot fit into the strike record")
         self.stride = ((nroots + GROUP - 1) // GROUP) * GROUP
         self.roots = device.buffer(nroots * 4)
         self.scores = device.buffer(self.size)
         self.map = device.buffer(self.size)
         self.positions = device.buffer(capacity)
-        self.count = device.buffer(1)
+        self.count = device.buffer(2)
         self.counts = device.buffer(capacity)
         self.hits = device.buffer(capacity * MAX_HITS)
         self.corrections = None
@@ -209,10 +249,19 @@ class RelationSieve:
                                  self.map, self.positions, self.count)
         self.recover = device.kernel("recover", self.roots, uint(nroots), uint(self.stride),
                                      self.map, self.counts, self.hits)
+        self.bucket_sizes = device.buffer(tiles) if bucketed else self.count
+        self.buckets = device.buffer(tiles * self.bucket_capacity) if bucketed else self.count
+        if bucketed:
+            self.scatter = device.kernel("scatter_sparse", self.roots, uint(0), uint(nroots),
+                                         uint(self.size), uint(self.bucket_capacity),
+                                         self.bucket_sizes, self.buckets, self.count)
         self.fused = device.kernel("fused", self.roots, uint(nroots), uint(0), uint(capacity),
-                                   self.positions, self.count, self.counts, self.hits)
+                                   self.positions, self.count, self.counts, self.hits,
+                                   uint(self.bucket_capacity), self.bucket_sizes, self.buckets)
 
     def upload(self, entries):
+        if self.bucket_capacity:
+            self.first_sparse = next((i for i, entry in enumerate(entries) if entry[0] >= TILE), len(entries))
         values = array("I", (value for row in entries for value in row))
         self.device.write(self.roots, values)
 
@@ -243,11 +292,20 @@ class RelationSieve:
             device.arguments(self.rotate, self.roots, self.corrections, uint(self.nroots),
                              uint(self.family_bits), uint(bit), c_int(direction), c_int(wrap))
             events.append(device.launch(self.rotate, self.stride, GROUP))
-        device.clear(self.count, 1)
+        device.clear(self.count, 2)
         device.clear(self.counts, self.capacity)
         if fused:
-            device.arguments(self.fused, self.roots, uint(self.nroots), uint(cutoff),
-                             uint(self.capacity), self.positions, self.count, self.counts, self.hits)
+            if self.bucket_capacity:
+                device.clear(self.bucket_sizes, self.tiles)
+                sparse = self.nroots - self.first_sparse
+                if sparse:
+                    device.arguments(self.scatter, self.roots, uint(self.first_sparse), uint(self.nroots),
+                                     uint(self.size), uint(self.bucket_capacity), self.bucket_sizes,
+                                     self.buckets, self.count)
+                    events.append(device.launch(self.scatter, ((sparse + GROUP - 1) // GROUP) * GROUP, GROUP))
+            device.arguments(self.fused, self.roots, uint(self.first_sparse), uint(cutoff),
+                             uint(self.capacity), self.positions, self.count, self.counts, self.hits,
+                             uint(self.bucket_capacity), self.bucket_sizes, self.buckets)
             events.append(device.launch(self.fused, self.tiles * GROUP, GROUP))
         else:
             device.arguments(self.tag, self.scores, uint(cutoff), uint(self.capacity),
@@ -255,7 +313,9 @@ class RelationSieve:
             events.append(device.launch(self.score, self.tiles * GROUP, GROUP))
             events.append(device.launch(self.tag, self.size, GROUP))
             events.append(device.launch(self.recover, self.tiles * self.stride, GROUP))
-        n = device.read(self.count, array("I", [0]))[0]
+        n, overflow = device.read(self.count, array("I", [0, 0]))
+        if overflow:
+            raise RuntimeError("sparse bucket capacity exceeded")
         if n > self.capacity:
             raise RuntimeError(f"candidate capacity exceeded: {n} > {self.capacity}")
         positions = device.read(self.positions, array("I", [0]) * n)
@@ -307,8 +367,11 @@ def main():
     parser.add_argument("--bound", type=int, default=1100000)
     parser.add_argument("--upload-roots", action="store_true")
     parser.add_argument("--fused", action="store_true")
+    parser.add_argument("--bucketed", action="store_true")
     parser.add_argument("--a-factors", type=int, choices=(9, 12), default=9)
     args = parser.parse_args()
+    if args.bucketed and not args.fused:
+        parser.error("the sparse buckets require the fused kernel")
     if not (1 <= args.tiles <= 128 and 1 <= args.polynomials <= 256
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
             and 70000 <= args.bound <= 2000000):
@@ -324,7 +387,8 @@ def main():
     started = time.perf_counter()
     with OpenCL(KERNEL + RECOVERY, args.device) as device:
         sieve = RelationSieve(device, args.tiles, nroots,
-                              min(size, args.candidates * 8 + 64), args.a_factors)
+                              min(size, args.candidates * 8 + 64), args.a_factors,
+                              bucketed=args.bucketed)
         previous = 0
         polynomial, entries = polynomial_from_roots(base, size, minimum_prime=target_prime,
                                                     factor_count=args.a_factors)
@@ -358,6 +422,7 @@ def main():
     print(json.dumps({"device": device.device, "bits": N.bit_length(),
                       "polynomials": args.polynomials, "positions_per_polynomial": size,
                       "a_factors": args.a_factors,
+                      "bucketed": args.bucketed,
                       "factor_base": nroots, "candidates": candidates, "smooth": totals[0],
                       "resident_roots": not args.upload_roots, "fused": args.fused,
                       "one_large_prime": totals[1], "two_large_primes": totals[2],

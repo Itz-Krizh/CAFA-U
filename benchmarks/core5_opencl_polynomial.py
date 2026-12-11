@@ -76,19 +76,23 @@ def square_root_mod(n, p):
     return root
 
 
-def factor_base(bound):
-    return [(p, square_root_mod(N % p, p)) for p in primes_through(bound)
-            if p == 2 or pow(N % p, (p - 1) // 2, p) == 1]
+def factor_base(bound, modulus=N):
+    roots = []
+    for p in primes_through(bound):
+        residue = modulus % p
+        if p == 2 or pow(residue, (p - 1) // 2, p) == 1:
+            roots.append((p, square_root_mod(residue, p)))
+    return roots
 
 
 def polynomial_inputs(bound, size):
     return polynomial_from_roots(factor_base(bound), size)
 
 
-def polynomial_prime_target(size, factor_count):
+def polynomial_prime_target(size, factor_count, modulus=N):
     if factor_count == 9:
         return 65000
-    target = math.isqrt(2 * N) // (size // 2)
+    target = math.isqrt(2 * modulus) // (size // 2)
     return round(target ** (1 / factor_count))
 
 
@@ -108,11 +112,12 @@ def polynomial_terms(roots, offset=0, minimum_prime=65000, factor_count=9):
     return a, terms
 
 
-def polynomial_from_roots(roots, size, signs=0, offset=0, minimum_prime=65000, factor_count=9):
+def polynomial_from_roots(roots, size, signs=0, offset=0, minimum_prime=65000, factor_count=9,
+                          modulus=N):
     a, terms = polynomial_terms(roots, offset, minimum_prime, factor_count)
     selected = {p for p, _ in terms}
     b = sum(-term if signs >> i & 1 else term for i, (_, term) in enumerate(terms)) % a
-    c, rem = divmod(b * b - N, a)
+    c, rem = divmod(b * b - modulus, a)
     if rem:
         raise RuntimeError("invalid SIQS polynomial")
     entries = []

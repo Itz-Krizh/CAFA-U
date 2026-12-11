@@ -3,7 +3,7 @@ import unittest
 
 from core5_opencl_relations import PRIME_WITNESS_LIMIT, is_prime
 from core5_opencl_polynomial import factor_base, polynomial_from_roots, polynomial_prime_target, polynomial_terms
-from core5_relation_yield import (batch_divisors, batch_prime_product, cofactor_screen,
+from core5_relation_yield import (analyze_matrix, batch_divisors, batch_prime_product, cofactor_screen,
                                  peel_singletons, single_large_prime_screen, try_dependency_split)
 from core5_siqs_sprint import N
 
@@ -40,6 +40,17 @@ class CofactorTests(unittest.TestCase):
         survivors = peel_singletons(partials)
         self.assertEqual(survivors, [0, 1])
         self.assertEqual(try_dependency_split(77, [relations[i] for i in survivors]), ([7, 11], 1))
+        factors, stats = analyze_matrix(77, relations, partials)
+        self.assertEqual(factors, [7, 11])
+        self.assertEqual(stats["active_columns"], 1)
+        self.assertEqual(stats["after_all_column_peel"], 2)
+
+    def test_factor_base_singletons_supply_independent_pivots(self):
+        relations = [(10, {23: 1}), (19, {53: 1})]
+        factors, stats = analyze_matrix(77, relations, [(), ()])
+        self.assertEqual(factors, [])
+        self.assertEqual(stats, {"after_singleton_peel": 2, "active_columns": 2,
+                                 "after_all_column_peel": 0, "square_dependencies": 0, "rank": 2})
 
     def test_centered_polynomial_families_are_disjoint_and_certified(self):
         size = 262144
