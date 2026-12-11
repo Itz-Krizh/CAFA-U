@@ -1,0 +1,35 @@
+name: Core V relation yield and factor recovery
+on:
+  push:
+    branches: [rc5/relation-yield]
+    paths: ['benchmarks/core5_relation_yield.py', '.github/workflows/core5-relation-yield.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the batch remainder tree, singleton peeling, and square congruence
+        run: |
+          python3 - <<'PY'
+          import math
+          import sys
+          sys.path.insert(0, "benchmarks")
+          from core5_relation_yield import batch_divisors, peel_singletons, try_dependency_split
+          values = [6, 35, 77, 35, 8]
+          assert batch_divisors(values, 84) == [math.gcd(v, 84) for v in values]
+          assert peel_singletons([(11,13),(13,17),(17,11),(17,19),(23,)]) == [0,1,2]
+          assert try_dependency_split(77, [(5, {-1: 1, 2: 2, 13: 1}),
+                                           (8, {-1: 1, 13: 1})]) == ([7, 11], 1)
+          PY
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
+      - name: Run the 320-bit cofactor and matrix paths
+        shell: bash
+        run: |
+          python3 benchmarks/core5_relation_yield.py --polynomials 8 --pminus1 256 --batch-factor 2
+          python3 benchmarks/core5_relation_yield.py --opencl cpu --polynomials 8 --pminus1 256 --batch-factor 2
