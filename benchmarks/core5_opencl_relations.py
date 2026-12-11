@@ -206,8 +206,8 @@ class RelationSieve:
         values = array("I", (value for row in entries for value in row))
         self.device.write(self.roots, values)
 
-    def prepare_family(self, base, entries):
-        a, terms = polynomial_terms(base)
+    def prepare_family(self, base, entries, offset=0):
+        a, terms = polynomial_terms(base, offset)
         deltas = [(-2 * term) % a for _, term in terms]
         corrections = array("I")
         for p, _, _, _ in entries:

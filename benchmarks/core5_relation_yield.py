@@ -308,26 +308,32 @@ def residues_from_hits(polynomial, size, entries, hits):
 def run_opencl(args, started, base, prime_product, pminus1):
     size = args.tiles * TILE
     polynomial, entries = polynomial_from_roots(base, size)
-    cutoff = heapq.nlargest(args.candidates, score_reference(entries, size))[-1]
+    cutoffs = []
     relations, partials, times = [], [], []
     status = "sample_exhausted"
     previous = candidate_count = completed = 0
     with OpenCL(KERNEL + RECOVERY, args.opencl) as device:
         sieve = RelationSieve(device, args.tiles, len(entries), min(size, args.candidates * 8 + 64))
-        a, deltas = sieve.prepare_family(base, entries)
-        b = polynomial[1] // 2
         for index in range(args.polynomials):
             if time.perf_counter() - started >= 100:
                 status = "budget_exhausted"
                 break
-            signs = index ^ (index >> 1)
+            block, order = divmod(index, 256)
+            signs = order ^ (order >> 1)
             rotation = None
-            if index:
+            if order == 0:
+                offset = block * 9
+                polynomial, entries = polynomial_from_roots(base, size, offset=offset)
+                a, deltas = sieve.prepare_family(base, entries, offset)
+                b = polynomial[1] // 2
+                cutoff = heapq.nlargest(args.candidates, score_reference(entries, size))[-1]
+                cutoffs.append(cutoff)
+            else:
                 changed = signs ^ previous
                 bit = changed.bit_length() - 1
                 direction = 1 if signs & changed else -1
                 wrap, b = divmod(b + direction * deltas[bit], a)
-                rotation = bit, direction, wrap
+                rotation = (bit, direction, wrap)
             previous = signs
             c, rem = divmod(b * b - N, a)
             if rem:
@@ -353,7 +359,7 @@ def run_opencl(args, started, base, prime_product, pminus1):
         raise RuntimeError("factorization disagrees with the synthetic ground truth")
     elapsed = time.perf_counter() - started
     return {"device": device.device, "bits": N.bit_length(), "status": "complete" if factors else status,
-            "polynomials": completed, "positions_per_polynomial": size, "cutoff": cutoff,
+            "polynomials": completed, "positions_per_polynomial": size, "families": len(cutoffs), "cutoffs": cutoffs,
             "candidates": candidate_count, "verified_relations": len(relations),
             "after_singleton_peel": len(survivors), "square_dependencies": dependencies,
             "median_opencl_pass_s": statistics.median(times) if times else None,
@@ -373,7 +379,7 @@ def main():
     parser.add_argument("--batch-factor", type=int, default=2)
     parser.add_argument("--opencl", choices=("gpu", "cpu"))
     args = parser.parse_args()
-    if not (1 <= args.polynomials <= 256 and 1 <= args.tiles <= 128
+    if not (1 <= args.polynomials <= 2048 and 1 <= args.tiles <= 128
             and 70000 <= args.bound <= 6000000
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
             and 0 <= args.pminus1 <= 4096 and 2 <= args.batch_factor <= 8

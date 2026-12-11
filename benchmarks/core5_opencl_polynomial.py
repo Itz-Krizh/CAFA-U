@@ -85,8 +85,8 @@ def polynomial_inputs(bound, size):
     return polynomial_from_roots(factor_base(bound), size)
 
 
-def polynomial_terms(roots):
-    selected = [(p, r) for p, r in roots if p >= 65000][:9]
+def polynomial_terms(roots, offset=0):
+    selected = [(p, r) for p, r in roots if p >= 65000][offset:offset + 9]
     if len(selected) != 9:
         raise ValueError("factor base is too small for the polynomial")
     a = math.prod(p for p, _ in selected)
@@ -94,8 +94,8 @@ def polynomial_terms(roots):
     return a, terms
 
 
-def polynomial_from_roots(roots, size, signs=0):
-    a, terms = polynomial_terms(roots)
+def polynomial_from_roots(roots, size, signs=0, offset=0):
+    a, terms = polynomial_terms(roots, offset)
     selected = {p for p, _ in terms}
     b = sum(-term if signs >> i & 1 else term for i, (_, term) in enumerate(terms)) % a
     c, rem = divmod(b * b - N, a)

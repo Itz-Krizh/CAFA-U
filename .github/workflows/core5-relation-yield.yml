@@ -32,4 +32,10 @@ jobs:
         shell: bash
         run: |
           python3 benchmarks/core5_relation_yield.py --polynomials 8 --pminus1 256 --batch-factor 2
-          python3 benchmarks/core5_relation_yield.py --opencl cpu --polynomials 8 --pminus1 256 --batch-factor 2
+          python3 benchmarks/core5_relation_yield.py --opencl cpu --polynomials 257 --tiles 8 --bound 100000 --candidates 64 --pminus1 64 | tee families.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("families.json").read_text())
+          assert report["polynomials"] == 257 and report["families"] == 2, report
+          PY
