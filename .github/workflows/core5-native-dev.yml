@@ -61,7 +61,8 @@ jobs:
             test "$code" -eq 1
             grep '^# cafa profile ' "../prefix-$sparse.log" | tail -n 1 | cut -d ' ' -f 5-8 > "../prefix-counts-$sparse"
           done
-          diff -u ../prefix-counts-0 ../prefix-counts-1
+          test "$(cut -d ' ' -f 1 ../prefix-counts-0)" = 32768
+          test "$(cat ../prefix-counts-0)" = "$(cat ../prefix-counts-1)"
           cat ../prefix-counts-0
           printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
             'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
