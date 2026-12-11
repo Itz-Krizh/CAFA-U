@@ -85,17 +85,31 @@ def polynomial_inputs(bound, size):
     return polynomial_from_roots(factor_base(bound), size)
 
 
-def polynomial_terms(roots, offset=0):
-    selected = [(p, r) for p, r in roots if p >= 65000][offset:offset + 9]
-    if len(selected) != 9:
+def polynomial_prime_target(size, factor_count):
+    if factor_count == 9:
+        return 65000
+    target = math.isqrt(2 * N) // (size // 2)
+    return round(target ** (1 / factor_count))
+
+
+def polynomial_terms(roots, offset=0, minimum_prime=65000, factor_count=9):
+    if factor_count == 9:
+        selected = [(p, r) for p, r in roots if p >= minimum_prime][offset:offset + factor_count]
+    else:
+        # Grow outward on both sides of the target to keep log(A) stable.
+        pivot = next((i for i, (prime, _) in enumerate(roots) if prime >= minimum_prime), len(roots))
+        half = factor_count // 2
+        lo, hi = pivot - offset // 2, pivot + offset // 2
+        selected = roots[max(0, lo - half):max(0, lo)] + roots[hi:hi + half]
+    if len(selected) != factor_count:
         raise ValueError("factor base is too small for the polynomial")
     a = math.prod(p for p, _ in selected)
     terms = [(p, r * (a // p) * pow(a // p, -1, p) % a) for p, r in selected]
     return a, terms
 
 
-def polynomial_from_roots(roots, size, signs=0, offset=0):
-    a, terms = polynomial_terms(roots, offset)
+def polynomial_from_roots(roots, size, signs=0, offset=0, minimum_prime=65000, factor_count=9):
+    a, terms = polynomial_terms(roots, offset, minimum_prime, factor_count)
     selected = {p for p, _ in terms}
     b = sum(-term if signs >> i & 1 else term for i, (_, term) in enumerate(terms)) % a
     c, rem = divmod(b * b - N, a)
@@ -208,3 +222,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

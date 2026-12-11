@@ -12,7 +12,8 @@ import time
 
 from core5_siqs_sprint import N
 from core5_opencl_polynomial import (GROUP, KERNEL, TILE, factor_base,
-                                    polynomial_from_roots, polynomial_terms)
+                                    polynomial_from_roots, polynomial_prime_target,
+                                    polynomial_terms)
 from core5_opencl_host import OpenCL, uint
 
 MAX_HITS = 64
@@ -20,7 +21,6 @@ LARGE_PRIME = 218095855
 
 RECOVERY = r"""
 #define MAX_HITS 64
-#define FAMILY_BITS 9
 
 inline uint shift_root(uint root, int delta, int prime) {
     int next = (int)root + delta;
@@ -30,11 +30,11 @@ inline uint shift_root(uint root, int delta, int prime) {
 }
 
 __kernel void rotate_roots(__global uint4 *roots, __global const uint *corrections,
-                           uint nroots, uint bit, int direction, int wrap) {
+                           uint nroots, uint width, uint bit, int direction, int wrap) {
     const uint i = get_global_id(0);
     if (i >= nroots) return;
     uint4 entry = roots[i];
-    const int delta = direction * (int)corrections[i * FAMILY_BITS + bit] + wrap;
+    const int delta = direction * (int)corrections[i * width + bit] + wrap;
     entry.y = shift_root(entry.y, delta, (int)entry.x);
     entry.z = shift_root(entry.z, delta, (int)entry.x);
     roots[i] = entry;
@@ -122,17 +122,25 @@ __kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint 
 """
 
 
+PRIME_WITNESSES = (2, 325, 9375, 28178, 450775, 9780504, 1795265022)
+FIRST_THIRTEEN_PRIMES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41)
+# Sorenson and Webster, Strong Pseudoprimes to Twelve Prime Bases.
+PRIME_WITNESS_LIMIT = 3317044064679887385961981
+
+
 def is_prime(n):
     if n < 2:
         return False
-    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+    if n >= PRIME_WITNESS_LIMIT:
+        raise ValueError("integer outside deterministic Miller–Rabin range")
+    for p in FIRST_THIRTEEN_PRIMES:
         if n % p == 0:
             return n == p
     d = n - 1
     s = (d & -d).bit_length() - 1
     d >>= s
-    # These witnesses are deterministic on the 64-bit cofactors used here.
-    for base in (2, 325, 9375, 28178, 450775, 9780504, 1795265022):
+    witnesses = PRIME_WITNESSES if n < 1 << 64 else FIRST_THIRTEEN_PRIMES
+    for base in witnesses:
         if base % n == 0:
             continue
         x = pow(base, d, n)
@@ -180,12 +188,13 @@ def score_reference(entries, size):
 
 
 class RelationSieve:
-    def __init__(self, device, tiles, nroots, capacity):
+    def __init__(self, device, tiles, nroots, capacity, family_bits=9):
         self.device = device
         self.size = tiles * TILE
         self.tiles = tiles
         self.capacity = capacity
         self.nroots = nroots
+        self.family_bits = family_bits
         self.stride = ((nroots + GROUP - 1) // GROUP) * GROUP
         self.roots = device.buffer(nroots * 4)
         self.scores = device.buffer(self.size)
@@ -194,6 +203,7 @@ class RelationSieve:
         self.count = device.buffer(1)
         self.counts = device.buffer(capacity)
         self.hits = device.buffer(capacity * MAX_HITS)
+        self.corrections = None
         self.score = device.kernel("score", self.roots, uint(nroots), self.scores)
         self.tag = device.kernel("tag", self.scores, uint(0), uint(capacity),
                                  self.map, self.positions, self.count)
@@ -206,18 +216,20 @@ class RelationSieve:
         values = array("I", (value for row in entries for value in row))
         self.device.write(self.roots, values)
 
-    def prepare_family(self, base, entries, offset=0):
-        a, terms = polynomial_terms(base, offset)
+    def prepare_family(self, base, entries, offset=0, minimum_prime=65000):
+        a, terms = polynomial_terms(base, offset, minimum_prime, self.family_bits)
         deltas = [(-2 * term) % a for _, term in terms]
         corrections = array("I")
         for p, _, _, _ in entries:
             inverse = pow(a, -1, p)
             corrections.extend(-delta * inverse % p for delta in deltas)
-        self.corrections = self.device.buffer(len(corrections))
+        if self.corrections is None:
+            self.corrections = self.device.buffer(len(corrections))
+            self.rotate = self.device.kernel("rotate_roots", self.roots, self.corrections,
+                                             uint(self.nroots), uint(self.family_bits), uint(0),
+                                             c_int(1), c_int(0))
         self.device.write(self.corrections, corrections)
         self.upload(entries)
-        self.rotate = self.device.kernel("rotate_roots", self.roots, self.corrections,
-                                         uint(self.nroots), uint(0), c_int(1), c_int(0))
         return a, deltas
 
     def collect(self, cutoff, entries=None, rotation=None, *, fused=False):
@@ -229,7 +241,7 @@ class RelationSieve:
         if rotation is not None:
             bit, direction, wrap = rotation
             device.arguments(self.rotate, self.roots, self.corrections, uint(self.nroots),
-                             uint(bit), c_int(direction), c_int(wrap))
+                             uint(self.family_bits), uint(bit), c_int(direction), c_int(wrap))
             events.append(device.launch(self.rotate, self.stride, GROUP))
         device.clear(self.count, 1)
         device.clear(self.counts, self.capacity)
@@ -295,6 +307,7 @@ def main():
     parser.add_argument("--bound", type=int, default=1100000)
     parser.add_argument("--upload-roots", action="store_true")
     parser.add_argument("--fused", action="store_true")
+    parser.add_argument("--a-factors", type=int, choices=(9, 12), default=9)
     args = parser.parse_args()
     if not (1 <= args.tiles <= 128 and 1 <= args.polynomials <= 256
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
@@ -302,22 +315,26 @@ def main():
         parser.error("invalid interval, polynomial count, shortlist size, or factor-base bound")
 
     base = factor_base(args.bound)
-    nroots = len(base) - 9
+    nroots = len(base) - args.a_factors
     size = args.tiles * TILE
+    target_prime = polynomial_prime_target(size, args.a_factors)
     candidates = 0
     gpu_seconds, pipeline_seconds = [], []
     totals = [0, 0, 0]
     started = time.perf_counter()
     with OpenCL(KERNEL + RECOVERY, args.device) as device:
-        sieve = RelationSieve(device, args.tiles, nroots, min(size, args.candidates * 8 + 64))
+        sieve = RelationSieve(device, args.tiles, nroots,
+                              min(size, args.candidates * 8 + 64), args.a_factors)
         previous = 0
-        polynomial, entries = polynomial_from_roots(base, size)
+        polynomial, entries = polynomial_from_roots(base, size, minimum_prime=target_prime,
+                                                    factor_count=args.a_factors)
         if not args.upload_roots:
-            a, deltas = sieve.prepare_family(base, entries)
+            a, deltas = sieve.prepare_family(base, entries, minimum_prime=target_prime)
             b = polynomial[1] // 2
         for index in range(args.polynomials):
             family = index ^ (index >> 1)
-            polynomial, entries = polynomial_from_roots(base, size, family)
+            polynomial, entries = polynomial_from_roots(base, size, family, minimum_prime=target_prime,
+                                                        factor_count=args.a_factors)
             scores = score_reference(entries, size)
             cutoff = heapq.nlargest(args.candidates, scores)[-1]
             rotation = None
@@ -340,6 +357,7 @@ def main():
             totals = [a + b for a, b in zip(totals, verified)]
     print(json.dumps({"device": device.device, "bits": N.bit_length(),
                       "polynomials": args.polynomials, "positions_per_polynomial": size,
+                      "a_factors": args.a_factors,
                       "factor_base": nroots, "candidates": candidates, "smooth": totals[0],
                       "resident_roots": not args.upload_roots, "fused": args.fused,
                       "one_large_prime": totals[1], "two_large_primes": totals[2],
@@ -350,3 +368,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -4,7 +4,9 @@
 import argparse
 from array import array
 from collections import defaultdict, deque
+import hashlib
 import heapq
+from itertools import chain
 import json
 import math
 import statistics
@@ -12,8 +14,8 @@ import time
 
 from core5_opencl_host import OpenCL
 from core5_opencl_polynomial import (KERNEL, TILE, factor_base, polynomial_from_roots,
-                                    primes_through, square_root_mod)
-from core5_opencl_relations import (LARGE_PRIME, RECOVERY, RelationSieve, is_prime,
+                                    polynomial_prime_target, primes_through, square_root_mod)
+from core5_opencl_relations import (LARGE_PRIME, PRIME_WITNESS_LIMIT, RECOVERY, RelationSieve, is_prime,
                                    large_primes, score_reference)
 from core5_siqs_sprint import N, P, Q
 
@@ -150,6 +152,16 @@ def batch_divisors(values, product):
     return [math.gcd(value, rest) for value, rest in zip(values, remainders)]
 
 
+def batch_prime_product(modulus, bound, ceiling, residue_filter):
+    primes = (prime for prime in primes_through(ceiling) if prime > bound)
+    if residue_filter:
+        # For these primes, p divides a norm only when N is a square mod p or
+        # a multiple of p. The factors of a and the step are below the bound.
+        primes = (prime for prime in primes
+                  if pow(modulus % prime, (prime - 1) // 2, prime) in (0, 1))
+    return product_tree(list(primes))[-1][0]
+
+
 def certify_split(value, g, bound):
     if not 1 < g <= value:
         return None
@@ -165,12 +177,17 @@ def certify_split(value, g, bound):
     return factors
 
 
-def cofactor_screen(remainders, bound, prime_product, pminus1=None):
+def cofactor_screen(remainders, bound, prime_product, pminus1=None, prime_filter_above=None):
     filtered = {}
     batch_hits = set()
     pminus_hits = set()
     eligible = [(i, value) for i, value in remainders.items()
                 if bound < value <= LARGE_PRIME ** 3]
+    if prime_filter_above is not None:
+        # A prime above the batch ceiling cannot hit the batch GCD or yield a
+        # proper p-1 divisor. The ordinary one-large-prime check still applies.
+        eligible = [(i, value) for i, value in eligible
+                    if not prime_filter_above < value < PRIME_WITNESS_LIMIT or not is_prime(value)]
     divisors = batch_divisors([value for _, value in eligible], prime_product)
     for (i, value), g in zip(eligible, divisors):
         if g != 1:
@@ -191,6 +208,13 @@ def cofactor_screen(remainders, bound, prime_product, pminus1=None):
             if factors is not None:
                 filtered[i] = factors
     return filtered, batch_hits, pminus_hits
+
+
+def single_large_prime_screen(remainders, bound):
+    # A wider single-prime cap avoids having to split composite cofactors.
+    ceiling = bound * bound
+    return {i: () if value == 1 else (value,) for i, value in remainders.items()
+            if value == 1 or (bound < value < ceiling and is_prime(value))}
 
 
 def peel_singletons(partials):
@@ -219,9 +243,9 @@ def peel_singletons(partials):
     return [i for i in range(len(partials)) if i not in removed]
 
 
-def factor_over_base(value, base):
+def factor_over_base(value, primes):
     factors = {}
-    for prime, _ in base:
+    for prime in primes:
         if value == 1:
             break
         while value % prime == 0:
@@ -232,9 +256,9 @@ def factor_over_base(value, base):
     return factors
 
 
-def relation_certificate(lhs, a, norm, residual, partial, modulus, step, base):
+def relation_certificate(lhs, a, norm, residual, partial, modulus, step, primes):
     left = lhs * pow(step, -1, modulus) % modulus
-    factors = factor_over_base(a * (abs(norm) // residual), base)
+    factors = factor_over_base(a * (abs(norm) // residual), primes)
     if norm < 0:
         factors[-1] = 1
     for prime in partial:
@@ -305,29 +329,47 @@ def residues_from_hits(polynomial, size, entries, hits):
     return remainders
 
 
-def run_opencl(args, started, base, prime_product, pminus1):
+def run_opencl(args, started, base, prime_product, pminus1, prime_filter_above):
     size = args.tiles * TILE
-    polynomial, entries = polynomial_from_roots(base, size)
+    family_size = 1 << (args.a_factors - 1)
+    base_primes = [prime for prime, _ in base]
     cutoffs = []
     relations, partials, times = [], [], []
+    phases = defaultdict(float)
     status = "sample_exhausted"
     previous = candidate_count = completed = 0
+    survivors, factors = [], []
+    dependencies = last_solve = 0
+
+    def solve_collected():
+        phase_start = time.perf_counter()
+        survivors = peel_singletons(partials)
+        factors, dependencies = try_dependency_split(N, [relations[i] for i in survivors])
+        phases["filter_and_solve"] += time.perf_counter() - phase_start
+        return survivors, factors, dependencies
+
     with OpenCL(KERNEL + RECOVERY, args.opencl) as device:
-        sieve = RelationSieve(device, args.tiles, len(entries), min(size, args.candidates * 8 + 64))
+        sieve = RelationSieve(device, args.tiles, len(base) - args.a_factors,
+                              min(size, args.candidates * 8 + 64), args.a_factors)
         for index in range(args.polynomials):
             if time.perf_counter() - started >= 100:
                 status = "budget_exhausted"
                 break
-            block, order = divmod(index, 256)
+            block, order = divmod(index, family_size)
             signs = order ^ (order >> 1)
             rotation = None
             if order == 0:
-                offset = block * 9
-                polynomial, entries = polynomial_from_roots(base, size, offset=offset)
-                a, deltas = sieve.prepare_family(base, entries, offset)
+                phase_start = time.perf_counter()
+                offset = block * args.a_factors
+                polynomial, entries = polynomial_from_roots(base, size, offset=offset,
+                                                          minimum_prime=args.a_prime_min,
+                                                          factor_count=args.a_factors)
+                a, deltas = sieve.prepare_family(base, entries, offset, args.a_prime_min)
+                a_primes = tuple(factor_over_base(a, base_primes))
                 b = polynomial[1] // 2
                 cutoff = heapq.nlargest(args.candidates, score_reference(entries, size))[-1]
                 cutoffs.append(cutoff)
+                phases["family_setup"] += time.perf_counter() - phase_start
             else:
                 changed = signs ^ previous
                 bit = changed.bit_length() - 1
@@ -341,28 +383,54 @@ def run_opencl(args, started, base, prime_product, pminus1):
             polynomial = (a, 2 * b, c)
             hits, _, pipeline = sieve.collect(cutoff, rotation=rotation, fused=True)
             times.append(pipeline)
+            phase_start = time.perf_counter()
             candidates = residues_from_hits(polynomial, size, entries, hits)
-            verified, _, _ = cofactor_screen(candidates, args.bound, prime_product, pminus1)
+            phases["residual_recovery"] += time.perf_counter() - phase_start
+            phase_start = time.perf_counter()
+            if args.cofactor_mode == "wide-single":
+                verified = single_large_prime_screen(candidates, args.bound)
+            else:
+                verified, _, _ = cofactor_screen(candidates, args.bound, prime_product,
+                                                 pminus1, prime_filter_above)
+            phases["cofactor_screen"] += time.perf_counter() - phase_start
+            phase_start = time.perf_counter()
             for i, factors in verified.items():
                 if any(not is_prime(p) for p in factors):
                     raise RuntimeError("invalid relation cofactor")
                 x = i - size // 2
                 norm = (a * x + 2 * b) * x + c
-                certificate = relation_certificate(a * x + b, a, norm, candidates[i], factors, N, 1, base)
+                primes = chain(a_primes, (entries[index][0] for index in hits[i]))
+                certificate = relation_certificate(a * x + b, a, norm, candidates[i], factors, N, 1, primes)
                 relations.append(certificate)
                 partials.append(factors)
+            phases["certification"] += time.perf_counter() - phase_start
             completed += 1
             candidate_count += len(candidates)
-    survivors = peel_singletons(partials)
-    factors, dependencies = try_dependency_split(N, [relations[i] for i in survivors])
+            if completed % 256 == 0:
+                survivors, factors, dependencies = solve_collected()
+                last_solve = completed
+                if factors:
+                    break
+    if last_solve != completed:
+        survivors, factors, dependencies = solve_collected()
     if factors and factors != [P, Q]:
         raise RuntimeError("factorization disagrees with the synthetic ground truth")
     elapsed = time.perf_counter() - started
+    digest = hashlib.sha256()
+    for lhs, exponents in sorted((lhs, sorted(exponents.items())) for lhs, exponents in relations):
+        digest.update(json.dumps((lhs, exponents)).encode() + b"\n")
     return {"device": device.device, "bits": N.bit_length(), "status": "complete" if factors else status,
             "polynomials": completed, "positions_per_polynomial": size, "families": len(cutoffs), "cutoffs": cutoffs,
             "candidates": candidate_count, "verified_relations": len(relations),
+            "factor_base_bound": args.bound, "candidate_target": args.candidates,
+            "relations_by_large_prime_count": [sum(len(row) == count for row in partials) for count in range(4)],
             "after_singleton_peel": len(survivors), "square_dependencies": dependencies,
             "median_opencl_pass_s": statistics.median(times) if times else None,
+            "opencl_pass_total_s": sum(times), "phase_s": dict(phases),
+            "cofactor_mode": args.cofactor_mode, "batch_product_bits": prime_product.bit_length(),
+            "a_prime_min": args.a_prime_min,
+            "a_factors": args.a_factors,
+            "relation_sha256": digest.hexdigest(),
             "elapsed_s": elapsed, "factors": [str(p) for p in factors],
             "under_100_s": bool(factors and elapsed < 100)}
 
@@ -377,32 +445,51 @@ def main():
     parser.add_argument("--double-step", action="store_true")
     parser.add_argument("--pminus1", type=int, default=0)
     parser.add_argument("--batch-factor", type=int, default=2)
+    parser.add_argument("--cofactor-mode", choices=("reference", "residue", "residue-prime", "wide-single"),
+                        default="reference")
+    parser.add_argument("--a-prime-min", type=int,
+                        help="prime threshold for nine factors or center for twelve factors")
+    parser.add_argument("--a-factors", type=int, choices=(9, 12), default=9)
     parser.add_argument("--opencl", choices=("gpu", "cpu"))
     args = parser.parse_args()
-    if not (1 <= args.polynomials <= 2048 and 1 <= args.tiles <= 128
+    if args.a_prime_min is None:
+        if not 1 <= args.tiles <= 128:
+            parser.error("invalid OpenCL tile count")
+        args.a_prime_min = polynomial_prime_target(args.tiles * TILE, args.a_factors)
+    max_polynomials = 16384 if args.opencl else 2048
+    if not (1 <= args.polynomials <= max_polynomials and 1 <= args.tiles <= 128
             and 70000 <= args.bound <= 6000000
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
             and 0 <= args.pminus1 <= 4096 and 2 <= args.batch_factor <= 8
+            and 2 <= args.a_prime_min < args.bound
             and args.bound * args.batch_factor <= 22000000):
         parser.error("invalid benchmark sizes")
     if args.opencl and (args.multiplier != 1 or args.double_step):
         parser.error("the resident OpenCL family requires multiplier 1 and a single step")
+    if not args.opencl and (args.a_prime_min != 65000 or args.a_factors != 9):
+        parser.error("polynomial A options require an OpenCL device")
+    if args.cofactor_mode == "wide-single" and (not args.opencl or args.pminus1):
+        parser.error("wide-single requires OpenCL and does not split composite cofactors")
     started = time.perf_counter()
     modulus = N * args.multiplier
     step = 2 if args.double_step else 1
     if step == 2 and (args.multiplier == 1 or modulus % 4 != 1):
         parser.error("double step requires multiplier 155 and modulus congruent to 1 mod 4")
     base = factor_base(args.bound) if args.multiplier == 1 else multiplier_roots(args.bound, modulus)
-    small_primes = [p for p in primes_through(args.batch_factor * args.bound) if p > args.bound]
-    prime_product = product_tree(small_primes)[-1][0]
+    batch_ceiling = args.batch_factor * args.bound
+    prime_product = (0 if args.cofactor_mode == "wide-single" else
+                     batch_prime_product(modulus, args.bound, batch_ceiling,
+                                         args.cofactor_mode != "reference"))
+    prime_filter_above = batch_ceiling if args.cofactor_mode == "residue-prime" else None
     pminus1 = math.lcm(*range(1, args.pminus1 + 1)) if args.pminus1 else None
     if args.opencl:
-        print(json.dumps(run_opencl(args, started, base, prime_product, pminus1)))
+        print(json.dumps(run_opencl(args, started, base, prime_product, pminus1, prime_filter_above)))
         return
     size = args.tiles * TILE
     modes = {name: [0] * 7 for name in ("prime", "prime-power", "normalized")}
     retained = {name: [] for name in modes}
     certificates = {name: [] for name in modes}
+    base_primes = [prime for prime, _ in base]
     for j in range(args.polynomials):
         signs = j ^ (j >> 1)
         if args.multiplier == 1:
@@ -419,7 +506,8 @@ def main():
                       for name, scores in (("prime", plain), ("prime-power", boosted),
                                            ("normalized", normalize(boosted, polynomial)))}
         remainders = extract(polynomial, entries, size, set.union(*shortlists.values()))
-        verified, batch_hits, pminus_hits = cofactor_screen(remainders, args.bound, prime_product, pminus1)
+        verified, batch_hits, pminus_hits = cofactor_screen(remainders, args.bound, prime_product,
+                                                           pminus1, prime_filter_above)
         a, b, c = polynomial
         ready = {}
         for i, factors in verified.items():
@@ -430,7 +518,7 @@ def main():
             norm = (a * x + b) * x + c
             if lhs * lhs - modulus != step * step * a * norm:
                 raise RuntimeError("incorrect polynomial")
-            ready[i] = relation_certificate(lhs, a, norm, remainders[i], factors, N, step, base)
+            ready[i] = relation_certificate(lhs, a, norm, remainders[i], factors, N, step, base_primes)
         for name, positions in shortlists.items():
             mode = modes[name]
             mode[0] += len(positions)
@@ -466,3 +554,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
