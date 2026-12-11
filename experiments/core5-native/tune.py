@@ -172,8 +172,11 @@ static NOINLINE void siqs_run_blocked_sieve(""")
          && (result.distributed == NULL || !result.distributed->failed)""")
     text = replace_once(text,
         "      siqs_collection_end(ctx, target,\n                          ctx->factor_found",
-        """      if (cafa_poly_cap && poly_count >= cafa_poly_cap && verbose > 1)
+        """      if (cafa_poly_cap && poly_count >= cafa_poly_cap && verbose > 1) {
         siqs_print_relation_report(ctx, target, poly_count);
+        printf("# cafa prefix %llu %llu %u %u\\n", (unsigned long long)poly_count,
+               (unsigned long long)siqs_accepted_originals(ctx), siqs_relation_count(ctx), target);
+      }
       siqs_collection_end(ctx, target,
                           ctx->factor_found""")
     return text

@@ -64,6 +64,18 @@ jobs:
           test "$(cut -d ' ' -f 1 ../prefix-counts-0)" = 32768
           test "$(cat ../prefix-counts-0)" = "$(cat ../prefix-counts-1)"
           cat ../prefix-counts-0
+          train=$(cat ../benchmarks/core5_native_training.txt)
+          common_threads='-DPSIQS -DSIQS_HAVE_RF_ATOMICS=1 -pthread'
+          sources='msiqs.c siqs.c lanczos.c pr32_iter.c tinyecm64.c'
+          output=../core5-windows/cafa-native-pgo.exe
+          gcc $common $common_threads -fprofile-generate -fprofile-update=atomic -o "$output" $sources -lgmp -lm
+          code=0
+          CAFA_NATIVE_POLYS=65536 "$output" -t 4 -vv "$train" > ../pgo-training.log 2>&1 || code=$?
+          test "$code" -eq 1
+          grep '^# cafa prefix 65536 ' ../pgo-training.log
+          gcc $common $common_threads -fprofile-use -fprofile-correction -Werror=missing-profile -s \
+            -o "$output" $sources -lgmp -lm
+          "$output" -t 2 100160063 | grep -Fx '100160063: 10007 10009'
           printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
             'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
       - uses: actions/upload-artifact@v4
