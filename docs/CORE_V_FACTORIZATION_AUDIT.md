@@ -86,8 +86,9 @@ bound or candidate target between the two wide-single runs at a 256-candidate ta
 The 32-candidate run reached its sample cap in 91.67 s. It retained 283 full
 relations and two partials sharing one large prime. OpenCL collection took
 58.37 s, residual recovery took 4.60 s and peak host working set was
-445.2 MiB. Three successive profiles used different cofactor acceptance
-rules, so raw relation counts alone are insufficient to compare them.
+445.2 MiB. The earlier three-large-prime run and the wide-single runs used different
+cofactor acceptance rules. Compare their surviving rows and dependencies
+alongside raw relation counts.
 
 The shorter-interval experiments and configurations that reduced yield
 are kept in the raw JSON. An audit fixture also exposed a corner case in the
