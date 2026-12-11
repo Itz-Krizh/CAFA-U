@@ -40,6 +40,7 @@ jobs:
           done
           cp /ucrt64/bin/libgmp-10.dll /ucrt64/bin/libwinpthread-1.dll ../core5-windows/
           python ../experiments/core5-native/profile.py .
+          python ../experiments/core5-native/tune.py .
           common='-O3 -march=x86-64-v3 -mtune=alderlake -falign-loops=32 -DSIQS_PROGRESS_SECONDS=15'
           for variant in control profile; do
             extra=''
@@ -48,6 +49,10 @@ jobs:
               --output "../core5-windows/cafa-native-$variant.exe" msiqs.c siqs.c lanczos.c pr32_iter.c tinyecm64.c
             "../core5-windows/cafa-native-$variant.exe" -t 2 100160063 | grep -Fx '100160063: 10007 10009'
           done
+          cp ../experiments/core5-native/test_sparse.c .
+          perl tools/build-siqs.pl --cc gcc --cflags "$common" --ldflags '' --ldlibs '-lgmp -lm' \
+            --output cafa-sparse-test.exe test_sparse.c lanczos.c pr32_iter.c tinyecm64.c
+          ./cafa-sparse-test.exe
           printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
             'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
       - uses: actions/upload-artifact@v4

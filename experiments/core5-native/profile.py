@@ -21,12 +21,22 @@ def main():
 # define WIN32_LEAN_AND_MEAN
 # include <windows.h>
 
+static INIT_ONCE cafa_timer_once = INIT_ONCE_STATIC_INIT;
+static LARGE_INTEGER cafa_frequency;
+
+static BOOL CALLBACK cafa_init_timer(PINIT_ONCE once, PVOID parameter, PVOID *context) {
+  (void)once;
+  (void)parameter;
+  (void)context;
+  return QueryPerformanceFrequency(&cafa_frequency);
+}
+
 static uint64_t siqs_timing_now(void) {
-  static LARGE_INTEGER frequency;
+  LARGE_INTEGER frequency;
   LARGE_INTEGER counter;
-  /* Called once before entering the worker pool. */
-  if (frequency.QuadPart == 0 && !QueryPerformanceFrequency(&frequency))
+  if (!InitOnceExecuteOnce(&cafa_timer_once, cafa_init_timer, NULL, NULL))
     croak("SIQS timing: QueryPerformanceFrequency failed\\n");
+  frequency = cafa_frequency;
   if (!QueryPerformanceCounter(&counter))
     croak("SIQS timing: QueryPerformanceCounter failed\\n");
   return (uint64_t)(counter.QuadPart / frequency.QuadPart) * UINT64_C(1000000)
