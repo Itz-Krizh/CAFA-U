@@ -185,6 +185,50 @@ and an OpenCL runtime.
 python3 benchmarks/core5_opencl_polynomial.py --device gpu
 ```
 
+## 100-second GNFS profiles and OpenCL relation recovery
+
+Five four-thread CADO-NFS jobs used a hard 100-second computation budget on
+the same synthetic balanced 320-bit input. All five reached the cap during
+relation collection. The stock run collected 563,464 raw relations toward
+its initial 2,200,000 target. Runner CPUs differed across profiles.
+
+| Profile | Raw relations at the cutoff |
+| --- | ---: |
+| Stock | 563,464 |
+| Short polynomial search | 494,155 |
+| Short polynomial search, lower starting special-q | 458,812 |
+| Short polynomial search, GGNFS-style bounds | 358,288 |
+| Short polynomial search, fewer cofactor curves and larger factor bases | 261,163 |
+
+The OpenCL SIQS experiment now updates roots across a polynomial family on
+the device, sieves, and returns candidate positions with their prime hits.
+The host divides the actual polynomial norms by the indicated primes and
+verifies the resulting smooth or partial relations. All three Arc tests
+below used the same 16 polynomials and recovered the same four verified
+two-large-prime relations from 8,279 candidates.
+
+| Arc 140V path | Median kernel time | Median scoring and recovery pass |
+| --- | ---: | ---: |
+| Upload a root table per polynomial | 0.806 ms | 17.112 ms |
+| Update resident roots | 0.876 ms | 2.269 ms |
+| Update resident roots and fuse scoring with recovery | 0.771 ms | 2.164 ms |
+
+The pass timing includes the per-polynomial upload when applicable and the
+candidate readback. It excludes the one-time root setup and CPU verification.
+A wider resident run on 64 polynomials screened 65,969 candidates and proved
+one single-large-prime relation and nine double-large-prime relations. These
+tests cover collection and exact verification. Full 320-bit GPU
+factorization and an end-to-end time below 100 seconds remain open.
+
+Run the Arc test with Python and an installed OpenCL runtime.
+
+```bash
+python benchmarks/core5_opencl_relations.py --polynomials 16 --fused
+```
+
+- [100-second GNFS profiles](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48757187730)
+- [OpenCL relation verification](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48758568955)
+
 ## Build on Ubuntu or WSL
 
 For the GNFS route, also have a working Linux Docker daemon accessible from WSL.
