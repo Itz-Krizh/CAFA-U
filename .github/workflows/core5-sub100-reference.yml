@@ -16,8 +16,10 @@ jobs:
         run: python3 benchmarks/core5_cofactor_test.py
       - name: Time and verify cold stock CADO on the development input
         run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-sympy
           lscpu | grep -E '^CPU\(s\):|^Model name:'
-          PYTHONPATH=benchmarks python3 - <<'PY'
+          PYTHONPATH=benchmarks /usr/bin/python3 - <<'PY'
           import json
           from pathlib import Path
           import subprocess
