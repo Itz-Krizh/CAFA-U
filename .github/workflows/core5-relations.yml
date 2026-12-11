@@ -14,19 +14,21 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pocl-opencl-icd
-      - name: Verify the same relations with resident and uploaded roots
+          sudo apt-get install -y --no-install-recommends ocl-icd-libopencl1 pocl-opencl-icd
+      - name: Verify resident, uploaded, and fused scoring
         shell: bash
         run: |
           python3 benchmarks/core5_opencl_relations.py --device cpu --polynomials 16 | tee resident.json
           python3 benchmarks/core5_opencl_relations.py --device cpu --polynomials 16 --upload-roots | tee uploaded.json
+          python3 benchmarks/core5_opencl_relations.py --device cpu --polynomials 16 --fused | tee fused.json
           python3 - <<'PY'
           import json
           from pathlib import Path
-          resident, uploaded = [json.loads(Path(f"{name}.json").read_text()) for name in ("resident", "uploaded")]
-          assert resident["resident_roots"] and not uploaded["resident_roots"]
-          assert resident["verified"] and uploaded["verified"]
+          resident, uploaded, fused = [json.loads(Path(f"{name}.json").read_text())
+                                       for name in ("resident", "uploaded", "fused")]
+          assert resident["resident_roots"] and not uploaded["resident_roots"] and fused["fused"]
+          assert all(run["verified"] for run in (resident, uploaded, fused))
           for key in ("factor_base", "polynomials", "candidates", "smooth", "one_large_prime", "two_large_primes"):
-              assert resident[key] == uploaded[key], key
+              assert resident[key] == uploaded[key] == fused[key], key
           assert resident["two_large_primes"] == 4, resident
           PY

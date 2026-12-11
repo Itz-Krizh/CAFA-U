@@ -52,9 +52,7 @@ __kernel void tag(__global const uint *scores, uint cutoff, uint capacity,
     }
 }
 
-inline void record(__global const uint *map, __global uint *counts,
-                   __global uint *hits, uint position, uint prime_index) {
-    const uint slot = map[position];
+inline void record(uint slot, __global uint *counts, __global uint *hits, uint prime_index) {
     if (slot == 0) return;
     const uint offset = slot - 1;
     const uint next = atomic_inc((volatile __global uint *)(counts + offset));
@@ -71,9 +69,54 @@ __kernel void recover(__global const uint4 *roots, uint nroots, uint root_stride
     const uint p = entry.x, base = first % p;
     const uint a = entry.y >= base ? entry.y - base : entry.y + p - base;
     const uint b = entry.z >= base ? entry.z - base : entry.z + p - base;
-    for (uint j = a; j < TILE; j += p) record(map, counts, hits, first + j, index);
+    for (uint j = a; j < TILE; j += p) record(map[first + j], counts, hits, index);
     if (a != b) {
-        for (uint j = b; j < TILE; j += p) record(map, counts, hits, first + j, index);
+        for (uint j = b; j < TILE; j += p) record(map[first + j], counts, hits, index);
+    }
+}
+
+__kernel void fused(__global const uint4 *roots, uint nroots, uint cutoff, uint capacity,
+                    __global uint *positions, __global uint *count,
+                    __global uint *counts, __global uint *hits) {
+    const uint first = get_group_id(0) * TILE;
+    const uint lane = get_local_id(0), stride = get_local_size(0);
+    __local uint cells[TILE];
+    for (uint i = lane; i < TILE; i += stride) cells[i] = 0;
+    barrier(CLK_LOCAL_MEM_FENCE);
+    for (uint index = lane; index < nroots; index += stride) {
+        const uint4 entry = roots[index];
+        const uint p = entry.x, base = first % p;
+        const uint a = entry.y >= base ? entry.y - base : entry.y + p - base;
+        const uint b = entry.z >= base ? entry.z - base : entry.z + p - base;
+        for (uint j = a; j < TILE; j += p)
+            atomic_add((volatile __local uint *)(cells + j), entry.w);
+        if (a != b) {
+            for (uint j = b; j < TILE; j += p)
+                atomic_add((volatile __local uint *)(cells + j), entry.w);
+        }
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+    for (uint i = lane; i < TILE; i += stride) {
+        uint slot = 0;
+        if (cells[i] >= cutoff) {
+            const uint next = atomic_inc((volatile __global uint *)count);
+            if (next < capacity) {
+                positions[next] = first + i;
+                slot = next + 1;
+            }
+        }
+        cells[i] = slot;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+    for (uint index = lane; index < nroots; index += stride) {
+        const uint4 entry = roots[index];
+        const uint p = entry.x, base = first % p;
+        const uint a = entry.y >= base ? entry.y - base : entry.y + p - base;
+        const uint b = entry.z >= base ? entry.z - base : entry.z + p - base;
+        for (uint j = a; j < TILE; j += p) record(cells[j], counts, hits, index);
+        if (a != b) {
+            for (uint j = b; j < TILE; j += p) record(cells[j], counts, hits, index);
+        }
     }
 }
 """
@@ -156,6 +199,8 @@ class RelationSieve:
                                  self.map, self.positions, self.count)
         self.recover = device.kernel("recover", self.roots, uint(nroots), uint(self.stride),
                                      self.map, self.counts, self.hits)
+        self.fused = device.kernel("fused", self.roots, uint(nroots), uint(0), uint(capacity),
+                                   self.positions, self.count, self.counts, self.hits)
 
     def upload(self, entries):
         values = array("I", (value for row in entries for value in row))
@@ -175,7 +220,7 @@ class RelationSieve:
                                          uint(self.nroots), uint(0), c_int(1), c_int(0))
         return a, deltas
 
-    def collect(self, cutoff, entries=None, rotation=None):
+    def collect(self, cutoff, entries=None, rotation=None, *, fused=False):
         device = self.device
         started = time.perf_counter()
         events = []
@@ -188,11 +233,16 @@ class RelationSieve:
             events.append(device.launch(self.rotate, self.stride, GROUP))
         device.clear(self.count, 1)
         device.clear(self.counts, self.capacity)
-        device.arguments(self.tag, self.scores, uint(cutoff), uint(self.capacity),
-                         self.map, self.positions, self.count)
-        events.append(device.launch(self.score, self.tiles * GROUP, GROUP))
-        events.append(device.launch(self.tag, self.size, GROUP))
-        events.append(device.launch(self.recover, self.tiles * self.stride, GROUP))
+        if fused:
+            device.arguments(self.fused, self.roots, uint(self.nroots), uint(cutoff),
+                             uint(self.capacity), self.positions, self.count, self.counts, self.hits)
+            events.append(device.launch(self.fused, self.tiles * GROUP, GROUP))
+        else:
+            device.arguments(self.tag, self.scores, uint(cutoff), uint(self.capacity),
+                             self.map, self.positions, self.count)
+            events.append(device.launch(self.score, self.tiles * GROUP, GROUP))
+            events.append(device.launch(self.tag, self.size, GROUP))
+            events.append(device.launch(self.recover, self.tiles * self.stride, GROUP))
         n = device.read(self.count, array("I", [0]))[0]
         if n > self.capacity:
             raise RuntimeError(f"candidate capacity exceeded: {n} > {self.capacity}")
@@ -244,6 +294,7 @@ def main():
     parser.add_argument("--candidates", type=int, default=512)
     parser.add_argument("--bound", type=int, default=1100000)
     parser.add_argument("--upload-roots", action="store_true")
+    parser.add_argument("--fused", action="store_true")
     args = parser.parse_args()
     if not (1 <= args.tiles <= 128 and 1 <= args.polynomials <= 256
             and 1 <= args.candidates <= min(4096, args.tiles * TILE)
@@ -277,7 +328,8 @@ def main():
                 if polynomial[1] != 2 * b:
                     raise RuntimeError("root update uses a different polynomial from the reference")
                 rotation = bit, direction, wrap
-            hits, elapsed, wall = sieve.collect(cutoff, entries if args.upload_roots else None, rotation)
+            hits, elapsed, wall = sieve.collect(cutoff, entries if args.upload_roots else None,
+                                                rotation, fused=args.fused)
             previous = family
             if hits.keys() != {index for index, score in enumerate(scores) if score >= cutoff}:
                 raise RuntimeError("GPU candidate positions disagree with the reference")
@@ -289,7 +341,7 @@ def main():
     print(json.dumps({"device": device.device, "bits": N.bit_length(),
                       "polynomials": args.polynomials, "positions_per_polynomial": size,
                       "factor_base": nroots, "candidates": candidates, "smooth": totals[0],
-                      "resident_roots": not args.upload_roots,
+                      "resident_roots": not args.upload_roots, "fused": args.fused,
                       "one_large_prime": totals[1], "two_large_primes": totals[2],
                       "median_gpu_kernel_s": statistics.median(gpu_seconds),
                       "median_gpu_pipeline_s": statistics.median(pipeline_seconds),
