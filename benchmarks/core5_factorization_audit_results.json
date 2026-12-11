@@ -1,0 +1,1019 @@
+{
+  "date": "2026-12-11",
+  "synthetic_case": "benchmarks/core5_siqs_sprint.py",
+  "arc_host": {
+    "cpu": "Intel Core Ultra 7 256V",
+    "gpu": "Intel Arc 140V",
+    "os": "Windows 11",
+    "python": "3.14.7"
+  },
+  "earlier_arc_100_s": {
+    "polynomials": 911,
+    "verified_relations": 302,
+    "survivors": 1,
+    "dependencies": 0,
+    "wall_s": 100.0559
+  },
+  "profile_64": {
+    "wall_s": 11.366483900001185,
+    "batch_divisors_own_s": 3.278,
+    "builtin_pow_own_s": 2.743,
+    "product_tree_own_s": 1.72
+  },
+  "arithmetic_probes": {
+    "pylong_4200000_bits": [
+      {
+        "divisor_bits": 3400,
+        "mod_s": 0.047,
+        "divmod_s": 0.0379
+      },
+      {
+        "divisor_bits": 4500,
+        "mod_s": 0.0514,
+        "divmod_s": 0.0505
+      },
+      {
+        "divisor_bits": 72000,
+        "mod_s": 0.7794,
+        "divmod_s": 0.3605
+      }
+    ],
+    "decimal_conversion_s": 55.28654319999987,
+    "decimal_4500_bit_mod_s": 0.1596239999998943,
+    "integer_4500_bit_mod_s": 0.06253080000169575,
+    "openssl_18000_bit_mod_s": 0.146382,
+    "integer_18000_bit_mod_s": 0.232908,
+    "openssl_500_modular_powers_s": 0.250729,
+    "integer_500_modular_powers_s": 0.296989,
+    "gmpy2_installed": false
+  },
+  "arc_runs": {
+    "paired-64": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0022741499997209758,
+        "opencl_pass_total_s": 0.23773339997933363,
+        "phase_s": {
+          "residual_recovery": 0.21065920000546612,
+          "cofactor_screen": 6.789247399989108,
+          "certification": 0.12841019999905257,
+          "filter_and_solve": 0.0005110999991302378
+        },
+        "cofactor_mode": "reference",
+        "batch_product_bits": 4758271,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 11.915803799998685,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.002165600000807899,
+        "opencl_pass_total_s": 0.2831981999988784,
+        "phase_s": {
+          "residual_recovery": 0.20107540001845337,
+          "cofactor_screen": 5.71543520000705,
+          "certification": 0.10409719999370282,
+          "filter_and_solve": 0.0001609999999345746
+        },
+        "cofactor_mode": "residue",
+        "batch_product_bits": 2382570,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 10.342008200001146,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.002149099998860038,
+        "opencl_pass_total_s": 0.14363629999934346,
+        "phase_s": {
+          "residual_recovery": 0.18044230000668904,
+          "cofactor_screen": 3.4604979999967327,
+          "certification": 0.08296100000370643,
+          "filter_and_solve": 0.00044209999759914353
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 9.690777200001321,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.002061299997876631,
+        "opencl_pass_total_s": 0.191256499994779,
+        "phase_s": {
+          "residual_recovery": 0.20173280000381055,
+          "cofactor_screen": 4.2044350000142,
+          "certification": 0.13153129999773228,
+          "filter_and_solve": 0.0003434999998717103
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 8.513270100000227,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.002138450001439196,
+        "opencl_pass_total_s": 0.158085499999288,
+        "phase_s": {
+          "residual_recovery": 0.17803129999083467,
+          "cofactor_screen": 5.137411500014423,
+          "certification": 0.09186750000299071,
+          "filter_and_solve": 0.00024009999833651818
+        },
+        "cofactor_mode": "residue",
+        "batch_product_bits": 2382570,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 9.182667500001116,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 64,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 33172,
+        "verified_relations": 31,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0020826999989367323,
+        "opencl_pass_total_s": 0.15264179999212502,
+        "phase_s": {
+          "residual_recovery": 0.17724819999784813,
+          "cofactor_screen": 6.735372800012556,
+          "certification": 0.08558489999268204,
+          "filter_and_solve": 0.00016179999875021167
+        },
+        "cofactor_mode": "reference",
+        "batch_product_bits": 4758271,
+        "relation_sha256": "e198f349c2305e89265e0b4973369325cfb69e54e19d421d8361370839fc8b89",
+        "elapsed_s": 11.87136869999813,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "windows-layout": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 128,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 66232,
+        "verified_relations": 50,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.00210490000063146,
+        "opencl_pass_total_s": 0.2939992000028724,
+        "phase_s": {
+          "residual_recovery": 0.3662408000018331,
+          "cofactor_screen": 6.921932699980971,
+          "certification": 0.13048519998483243,
+          "filter_and_solve": 0.00044189999971422367
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 65000,
+        "relation_sha256": "78fe519a922592798035eb108863ef0750f6f818117b5105d635c584e53cc3ce",
+        "elapsed_s": 11.29390930000227,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 128,
+        "positions_per_polynomial": 65536,
+        "families": 1,
+        "cutoffs": [
+          597
+        ],
+        "candidates": 15501,
+        "verified_relations": 12,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0017666499988990836,
+        "opencl_pass_total_s": 0.2419470999884652,
+        "phase_s": {
+          "residual_recovery": 0.09282050000183517,
+          "cofactor_screen": 1.9162605000237818,
+          "certification": 0.02981059999729041,
+          "filter_and_solve": 0.00016799999866634607
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 65000,
+        "relation_sha256": "1b0e12be0d42b9090fe2ff80b2d518e79f5eb369c465768d13c77efe9f114697",
+        "elapsed_s": 5.53865279999809,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 128,
+        "positions_per_polynomial": 65536,
+        "families": 1,
+        "cutoffs": [
+          590
+        ],
+        "candidates": 17696,
+        "verified_relations": 14,
+        "after_singleton_peel": 1,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0018302000007679453,
+        "opencl_pass_total_s": 0.24554300001909724,
+        "phase_s": {
+          "residual_recovery": 0.11513030001151492,
+          "cofactor_screen": 2.4736752999888267,
+          "certification": 0.03690670003925334,
+          "filter_and_solve": 0.000446999998530373
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 71912,
+        "relation_sha256": "4d04035a6774a7589c2690ba4f585ad82695bc965aaa6461f14b03778d00c9f8",
+        "elapsed_s": 6.200045800000225,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 128,
+        "positions_per_polynomial": 131072,
+        "families": 1,
+        "cutoffs": [
+          591
+        ],
+        "candidates": 34447,
+        "verified_relations": 19,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.001903749998746207,
+        "opencl_pass_total_s": 0.2691825999827415,
+        "phase_s": {
+          "residual_recovery": 0.2176641999722051,
+          "cofactor_screen": 4.239841399987199,
+          "certification": 0.04056420001143124,
+          "filter_and_solve": 0.00017600000137463212
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 66581,
+        "relation_sha256": "e1ebd310954475625fb9bacf6b84b691735e2768bfc73990c718f9841bf03975",
+        "elapsed_s": 8.06953649999923,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 128,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 66315,
+        "verified_relations": 45,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0021506999983103015,
+        "opencl_pass_total_s": 0.2891389999858802,
+        "phase_s": {
+          "residual_recovery": 0.3847202000215475,
+          "cofactor_screen": 7.397143799982587,
+          "certification": 0.1145720999884361,
+          "filter_and_solve": 0.00040719999742577784
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 61646,
+        "relation_sha256": "e39c2f90d9a79fc0e93a322970b1fe9ddb490ddcb8ebe8971538c9cc5168747c",
+        "elapsed_s": 11.578564399998868,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "cofactor-followup": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 132804,
+        "verified_relations": 18,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.001523799999631592,
+        "opencl_pass_total_s": 0.46652970002105576,
+        "phase_s": {
+          "residual_recovery": 0.6784796999490936,
+          "cofactor_screen": 0.018925599986687303,
+          "certification": 0.045007800010353094,
+          "filter_and_solve": 0.00009780000254977494
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "7d9e45870f51b5ea85a8e98a925b3b52f5d0422a7c911402e0229a61bb82a045",
+        "elapsed_s": 3.3589690000007977,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          598
+        ],
+        "candidates": 274046,
+        "verified_relations": 235,
+        "after_singleton_peel": 2,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0031844000004639383,
+        "opencl_pass_total_s": 0.8510333000012906,
+        "phase_s": {
+          "residual_recovery": 1.5466929000140226,
+          "cofactor_screen": 0.05877239995606942,
+          "certification": 1.8622168999900168,
+          "filter_and_solve": 0.0006976999975449871
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "a98c97324d967cc651c869974e5cce768da7ef1cb2adfea8c9b0c1ff35434e14",
+        "elapsed_s": 8.328732499998296,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          593
+        ],
+        "candidates": 132804,
+        "verified_relations": 60,
+        "after_singleton_peel": 0,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0020180499996058643,
+        "opencl_pass_total_s": 0.5528639000222029,
+        "phase_s": {
+          "residual_recovery": 0.7583823000131815,
+          "cofactor_screen": 7.064790800002811,
+          "certification": 0.15645410001889104,
+          "filter_and_solve": 0.0003823000006377697
+        },
+        "cofactor_mode": "residue-prime",
+        "batch_product_bits": 2382570,
+        "a_prime_min": 65000,
+        "relation_sha256": "f2c07e0e0328e94b8fe1e878b75c0d4ea5109396f69df0f4b38a3167f3ed2578",
+        "elapsed_s": 12.142330000002403,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "wide-single": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          598
+        ],
+        "candidates": 274046,
+        "verified_relations": 235,
+        "factor_base_bound": 4000000,
+        "candidate_target": 1024,
+        "relations_by_large_prime_count": [
+          2,
+          233,
+          0,
+          0
+        ],
+        "after_singleton_peel": 2,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0033380999993823934,
+        "opencl_pass_total_s": 0.8750314000244543,
+        "phase_s": {
+          "residual_recovery": 1.640351499972894,
+          "cofactor_screen": 0.06008620001011877,
+          "certification": 0.030325599986099405,
+          "filter_and_solve": 0.0007070999999996275
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "a98c97324d967cc651c869974e5cce768da7ef1cb2adfea8c9b0c1ff35434e14",
+        "elapsed_s": 6.578287400003319,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          614
+        ],
+        "candidates": 275669,
+        "verified_relations": 436,
+        "factor_base_bound": 6000000,
+        "candidate_target": 1024,
+        "relations_by_large_prime_count": [
+          4,
+          432,
+          0,
+          0
+        ],
+        "after_singleton_peel": 4,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.004038499999296619,
+        "opencl_pass_total_s": 1.0834361999950488,
+        "phase_s": {
+          "residual_recovery": 1.5960388000312378,
+          "cofactor_screen": 0.07742479995067697,
+          "certification": 0.05627029999595834,
+          "filter_and_solve": 0.0009226999973179772
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "509f2488c3dbe2ad48948aa68e4efe2b57bb40a857af47c5a673d9961aef5345",
+        "elapsed_s": 7.9170292999988305,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          508
+        ],
+        "candidates": 1079619,
+        "verified_relations": 436,
+        "factor_base_bound": 6000000,
+        "candidate_target": 4096,
+        "relations_by_large_prime_count": [
+          4,
+          432,
+          0,
+          0
+        ],
+        "after_singleton_peel": 4,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.005387900000641821,
+        "opencl_pass_total_s": 1.4076741999560909,
+        "phase_s": {
+          "residual_recovery": 5.577861600020697,
+          "cofactor_screen": 0.21238910003739875,
+          "certification": 0.056674700001167366,
+          "filter_and_solve": 0.0011481000001367647
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "509f2488c3dbe2ad48948aa68e4efe2b57bb40a857af47c5a673d9961aef5345",
+        "elapsed_s": 13.106524800001353,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 256,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          714
+        ],
+        "candidates": 68199,
+        "verified_relations": 436,
+        "factor_base_bound": 6000000,
+        "candidate_target": 256,
+        "relations_by_large_prime_count": [
+          4,
+          432,
+          0,
+          0
+        ],
+        "after_singleton_peel": 4,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0032405000001745066,
+        "opencl_pass_total_s": 0.8691493999904196,
+        "phase_s": {
+          "residual_recovery": 0.4285142999760865,
+          "cofactor_screen": 0.043314999969879864,
+          "certification": 0.04766479999670992,
+          "filter_and_solve": 0.0019207000004826114
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "509f2488c3dbe2ad48948aa68e4efe2b57bb40a857af47c5a673d9961aef5345",
+        "elapsed_s": 6.558209999999235,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "wide-single-100": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "budget_exhausted",
+        "polynomials": 7475,
+        "positions_per_polynomial": 262144,
+        "families": 30,
+        "cutoffs": [
+          714,
+          710,
+          718,
+          711,
+          709,
+          720,
+          716,
+          715,
+          718,
+          722,
+          723,
+          713,
+          710,
+          717,
+          711,
+          715,
+          714,
+          714,
+          719,
+          714,
+          720,
+          712,
+          717,
+          715,
+          717,
+          718,
+          713,
+          710,
+          722,
+          712
+        ],
+        "candidates": 1959702,
+        "verified_relations": 12686,
+        "factor_base_bound": 6000000,
+        "candidate_target": 256,
+        "relations_by_large_prime_count": [
+          147,
+          12539,
+          0,
+          0
+        ],
+        "after_singleton_peel": 147,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.003453000001172768,
+        "opencl_pass_total_s": 29.779495699964173,
+        "phase_s": {
+          "residual_recovery": 14.780803999903583,
+          "cofactor_screen": 1.4725078002265946,
+          "certification": 1.711160599897994,
+          "filter_and_solve": 0.051180000002204906
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 65000,
+        "relation_sha256": "369448fc33650769f924dca495d163898be3948280d431d6d57bf5404f0eed07",
+        "elapsed_s": 100.055823900002,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "wide-single-12-100": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "budget_exhausted",
+        "polynomials": 13103,
+        "positions_per_polynomial": 262144,
+        "families": 7,
+        "cutoffs": [
+          710,
+          714,
+          713,
+          719,
+          711,
+          710,
+          720
+        ],
+        "candidates": 3483296,
+        "verified_relations": 22894,
+        "factor_base_bound": 6000000,
+        "candidate_target": 256,
+        "relations_by_large_prime_count": [
+          228,
+          22666,
+          0,
+          0
+        ],
+        "after_singleton_peel": 228,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0032869999995455146,
+        "opencl_pass_total_s": 48.6905183003546,
+        "phase_s": {
+          "family_setup": 12.349740799996653,
+          "residual_recovery": 24.129548999833787,
+          "cofactor_screen": 2.5543563999999606,
+          "certification": 2.872701400283404,
+          "filter_and_solve": 1.7922667999991972
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 3912,
+        "a_factors": 12,
+        "relation_sha256": "3201a6fa1f08a36018aace55c569800891ed6e6237e6b37f74461986f4c68b41",
+        "elapsed_s": 100.07342640000206,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "peak_process_working_set_bytes": 447188992
+      }
+    ],
+    "opencl-verification": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "polynomials": 16,
+        "positions_per_polynomial": 16384,
+        "a_factors": 9,
+        "factor_base": 3476,
+        "candidates": 1037,
+        "smooth": 0,
+        "resident_roots": true,
+        "fused": true,
+        "one_large_prime": 0,
+        "two_large_primes": 0,
+        "median_gpu_kernel_s": 0.000351822,
+        "median_gpu_pipeline_s": 0.0014415999994525919,
+        "verification_wall_s": 1.8309190999971179,
+        "verified": true
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "polynomials": 16,
+        "positions_per_polynomial": 16384,
+        "a_factors": 12,
+        "factor_base": 3473,
+        "candidates": 1032,
+        "smooth": 0,
+        "resident_roots": true,
+        "fused": true,
+        "one_large_prime": 0,
+        "two_large_primes": 0,
+        "median_gpu_kernel_s": 0.000349426,
+        "median_gpu_pipeline_s": 0.0012120000010327203,
+        "verification_wall_s": 1.6867199000007531,
+        "verified": true
+      }
+    ],
+    "shortlist-12": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 512,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          710
+        ],
+        "candidates": 142837,
+        "verified_relations": 943,
+        "factor_base_bound": 6000000,
+        "candidate_target": 256,
+        "relations_by_large_prime_count": [
+          13,
+          930,
+          0,
+          0
+        ],
+        "after_singleton_peel": 13,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0035400500000832835,
+        "opencl_pass_total_s": 1.8890490999729082,
+        "phase_s": {
+          "family_setup": 1.680649199999607,
+          "residual_recovery": 0.9135862000621273,
+          "cofactor_screen": 0.09133799991104752,
+          "certification": 0.10688169998684316,
+          "filter_and_solve": 0.004487399997742614
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 3912,
+        "a_factors": 12,
+        "relation_sha256": "9c0ad8273d9e9480ce1eb0405b6dd905700b36cbd4cbfa4687886047e5b6b1dc",
+        "elapsed_s": 10.522662100000161,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 512,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          796
+        ],
+        "candidates": 40304,
+        "verified_relations": 943,
+        "factor_base_bound": 6000000,
+        "candidate_target": 64,
+        "relations_by_large_prime_count": [
+          13,
+          930,
+          0,
+          0
+        ],
+        "after_singleton_peel": 13,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.0033724999993864913,
+        "opencl_pass_total_s": 1.7973299999866867,
+        "phase_s": {
+          "family_setup": 1.8652552999992622,
+          "residual_recovery": 0.34393620004630066,
+          "cofactor_screen": 0.0849054000354954,
+          "certification": 0.1218269999808399,
+          "filter_and_solve": 0.003359399997862056
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 3912,
+        "a_factors": 12,
+        "relation_sha256": "9c0ad8273d9e9480ce1eb0405b6dd905700b36cbd4cbfa4687886047e5b6b1dc",
+        "elapsed_s": 8.007315599999856,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 512,
+        "positions_per_polynomial": 262144,
+        "families": 1,
+        "cutoffs": [
+          843
+        ],
+        "candidates": 19684,
+        "verified_relations": 943,
+        "factor_base_bound": 6000000,
+        "candidate_target": 32,
+        "relations_by_large_prime_count": [
+          13,
+          930,
+          0,
+          0
+        ],
+        "after_singleton_peel": 13,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.003261299998484901,
+        "opencl_pass_total_s": 1.7919419999852835,
+        "phase_s": {
+          "family_setup": 1.7337583000007726,
+          "residual_recovery": 0.17942510000648326,
+          "cofactor_screen": 0.076465800000733,
+          "certification": 0.10993929996766383,
+          "filter_and_solve": 0.007987999997567385
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 3912,
+        "a_factors": 12,
+        "relation_sha256": "9c0ad8273d9e9480ce1eb0405b6dd905700b36cbd4cbfa4687886047e5b6b1dc",
+        "elapsed_s": 7.563565000000381,
+        "factors": [],
+        "under_100_s": false
+      }
+    ],
+    "wide-single-12-narrow-100": [
+      {
+        "device": "Intel(R) Arc(TM) 140V GPU (8GB)",
+        "bits": 320,
+        "status": "sample_exhausted",
+        "polynomials": 16384,
+        "positions_per_polynomial": 262144,
+        "families": 8,
+        "cutoffs": [
+          843,
+          867,
+          865,
+          872,
+          845,
+          853,
+          871,
+          860
+        ],
+        "candidates": 488167,
+        "verified_relations": 28645,
+        "factor_base_bound": 6000000,
+        "candidate_target": 32,
+        "relations_by_large_prime_count": [
+          283,
+          28362,
+          0,
+          0
+        ],
+        "after_singleton_peel": 285,
+        "square_dependencies": 0,
+        "median_opencl_pass_s": 0.003158000001349137,
+        "opencl_pass_total_s": 58.3737053998957,
+        "phase_s": {
+          "family_setup": 14.211351999994804,
+          "residual_recovery": 4.599105700166547,
+          "cofactor_screen": 2.3961126998219697,
+          "certification": 3.447931700040499,
+          "filter_and_solve": 3.213459700007661
+        },
+        "cofactor_mode": "wide-single",
+        "batch_product_bits": 0,
+        "a_prime_min": 3912,
+        "a_factors": 12,
+        "relation_sha256": "308d685f216c392ad73012a3bc0c83129147a5332f471f76bf7eb083b07229ac",
+        "elapsed_s": 91.6651492000019,
+        "factors": [],
+        "under_100_s": false
+      },
+      {
+        "peak_process_working_set_bytes": 466800640
+      }
+    ]
+  },
+  "hosted_cado": {
+    "baseline_best_previous_s": 454.02,
+    "runner": "AMD EPYC 9V74, four vCPUs",
+    "memory_limit_bytes": 8589934592,
+    "workflow": "https://github.com/Itz-Krizh/CAFA-U/actions/runs/48762218955",
+    "sympy_verification": "passed",
+    "runs": [
+      {
+        "profile": "one-by-four",
+        "threads": 4,
+        "budget_s": 650,
+        "verified": true,
+        "returned_factors": [
+          "1074404844403618627088879104213264291842192485563",
+          "1321616555791087596700543678076785041698715772001"
+        ],
+        "relations": 2482263,
+        "details": [
+          "Info:Client Launcher: Running clients: localhost (Host localhost, PID 12)",
+          "Info:Polynomial Selection (root optimized): Finished, best polynomial has Murphy_E = 1.354e-05",
+          "Info:Lattice Sieving: Total number of relations: 2218037",
+          "Info:Lattice Sieving: Total number of relations: 2293934",
+          "Info:Lattice Sieving: Total number of relations: 2350816",
+          "Info:Lattice Sieving: Total number of relations: 2404604",
+          "Info:Lattice Sieving: Total number of relations: 2444264",
+          "Info:Lattice Sieving: Total number of relations: 2482263",
+          "Info:Linear Algebra: Total cpu/real time for bwc: 169.37/50.51",
+          "Info:Linear Algebra: Total cpu/real time for bwc: 169.37/50.51",
+          "Info:Lattice Sieving: Total number of relations: 2482263"
+        ],
+        "wall_s": 567.671107026,
+        "status": "split"
+      },
+      {
+        "profile": "stock",
+        "threads": 4,
+        "budget_s": 650,
+        "verified": true,
+        "returned_factors": [
+          "1074404844403618627088879104213264291842192485563",
+          "1321616555791087596700543678076785041698715772001"
+        ],
+        "relations": 2482263,
+        "details": [
+          "Info:Client Launcher: Running clients: localhost (Host localhost, PID 12), localhost+2 (Host localhost, PID 14)",
+          "Info:Polynomial Selection (root optimized): Finished, best polynomial has Murphy_E = 1.354e-05",
+          "Info:Lattice Sieving: Total number of relations: 2218037",
+          "Info:Lattice Sieving: Total number of relations: 2293934",
+          "Info:Lattice Sieving: Total number of relations: 2350816",
+          "Info:Lattice Sieving: Total number of relations: 2404604",
+          "Info:Lattice Sieving: Total number of relations: 2444264",
+          "Info:Lattice Sieving: Total number of relations: 2482263",
+          "Info:Linear Algebra: Total cpu/real time for bwc: 170.03/50.75",
+          "Info:Linear Algebra: Total cpu/real time for bwc: 170.03/50.75",
+          "Info:Lattice Sieving: Total number of relations: 2482263"
+        ],
+        "wall_s": 546.928067059,
+        "status": "split"
+      }
+    ]
+  }
+}
