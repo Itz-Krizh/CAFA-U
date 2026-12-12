@@ -1,0 +1,48 @@
+Info:Filtering - Duplicate Removal, removal pass: CPU time for dup2: 21.4s
+Info:Generate Free Relations: Total cpu/real time for freerel: 8.22/2.30426
+Info:Polynomial Selection (root optimized): Aggregate statistics:
+Info:Polynomial Selection (root optimized): Total time: 19.7
+Info:Polynomial Selection (root optimized): Rootsieve time: 19.55
+Info:Polynomial Selection (size optimized): Aggregate statistics:
+Info:Polynomial Selection (size optimized): potential collisions: 8053.37
+Info:Polynomial Selection (size optimized): raw lognorm (nr/min/av/max/std): 7313/31.630/35.798/42.970/1.148
+Info:Polynomial Selection (size optimized): optimized lognorm (nr/min/av/max/std): 4775/29.910/34.818/41.440/1.262
+Info:Polynomial Selection (size optimized): Total time: 63.48
+Info:Filtering - Merging: Total cpu/real time for merge: 5.43/1.60311
+Info:Filtering - Merging: Total cpu/real time for replay: 2.49/2.14584
+Info:Quadratic Characters: Total cpu/real time for characters: 3.19/0.970129
+Info:Filtering - Duplicate Removal, splitting pass: Total cpu/real time for dup1: 5.73/4.33249
+Info:Filtering - Duplicate Removal, splitting pass: Aggregate statistics:
+Info:Filtering - Duplicate Removal, splitting pass: CPU time for dup1: 4.299999999999999s
+Info:Filtering - Singleton removal: Total cpu/real time for purge: 21.75/18.4364
+Info:Lattice Sieving: Aggregate statistics:
+Info:Lattice Sieving: Total number of relations: 2523828
+Info:Lattice Sieving: Average J: 969.353 for 51209 special-q, max bucket fill -bkmult 1.0,1s:1.326000
+Info:Lattice Sieving: Total time: 787.78s
+Info:Generate Factor Base: Total cpu/real time for makefb: 0.13/0.0470712
+Info:Square Root: Total cpu/real time for sqrt: 8.86/3.24848
+Info:API server: Shutting down server
+Info:Complete Factorization / Discrete logarithm / Class group: Total cpu/elapsed time for entire Complete Factorization 1704.83/490.286
+# siqs 3m 32s of est 6m 23s. 16290/62431 LP-free, 496814 orig, 3.6M polys. 147.9 LP-free/s, 2376.6 orig/s, 17420.5 polys/s
+# siqs 3m 47s of est 6m 22s. 18754/62431 LP-free, 533611 orig, 3.9M polys. 163.3 LP-free/s, 2438.0 orig/s, 17640.2 polys/s
+# siqs 4m 2s of est 6m 21s. 21476/62431 LP-free, 569591 orig, 4.2M polys. 179.7 LP-free/s, 2375.4 orig/s, 17306.5 polys/s
+# siqs 4m 17s of est 6m 21s. 24521/62431 LP-free, 605538 orig, 4.4M polys. 202.2 LP-free/s, 2386.4 orig/s, 17403.2 polys/s
+# siqs 4m 32s of est 6m 21s. 27923/62431 LP-free, 641547 orig, 4.7M polys. 226.8 LP-free/s, 2400.3 orig/s, 17610.5 polys/s
+# siqs 4m 47s of est 6m 20s. 31780/62431 LP-free, 677334 orig, 4.9M polys. 255.4 LP-free/s, 2369.8 orig/s, 17223.7 polys/s
+# siqs 5m 2s of est 6m 18s. 36049/62431 LP-free, 713263 orig, 5.2M polys. 282.5 LP-free/s, 2377.2 orig/s, 17344.5 polys/s
+# siqs 5m 17s of est 6m 17s. 40654/62431 LP-free, 748811 orig, 5.5M polys. 305.7 LP-free/s, 2360.0 orig/s, 17267.2 polys/s
+# siqs 5m 32s of est 6m 16s. 45754/62431 LP-free, 784833 orig, 5.7M polys. 334.0 LP-free/s, 2359.0 orig/s, 17167.0 polys/s
+# siqs 5m 47s of est 6m 15s. 51304/62431 LP-free, 820527 orig, 6.0M polys. 369.1 LP-free/s, 2373.5 orig/s, 17295.2 polys/s
+# siqs 6m 3s of est 6m 14s. 57323/62431 LP-free, 855800 orig, 6.3M polys. 399.1 LP-free/s, 2338.6 orig/s, 17244.5 polys/s
+# siqs collection 6m 14.4s (target reached), 2362.2 rels/s
+# siqs relations 62509/62431 LP-free, 884435 originals
+# siqs building matrix from 62509 LP-free relations
+# siqs matrix: 61492 rows x 61556 columns, 4558080 nonzeros
+# siqs Lanczos using 4 threads
+# siqs solve: matrix 0.184s, Lanczos 1.658s, dependencies 0.140s, 973 iterations
+# siqs 3/64 dependencies tested, split found
+# siqs used 3155 families, 6458176 polynomials, 383066263 candidates, 62509 LP-free relations
+# siqs accepted 14492 smooth, 265699 one-LP, 604244 two-LP
+# siqs cofactor splits: 604244 tried, 604244 usable via ECM, 0 unsplit, 0 rejected splits
+# siqs LP combination rank 821926 across 906969 labels
+# siqs wall time 6m 16.4s

@@ -1,0 +1,136 @@
+{
+  "machine": {
+    "hosted": true,
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "image": "registry.gitlab.com/cado-nfs/cado-nfs/factoring-full@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449",
+    "threads": 4,
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "order": [
+      "gnfs",
+      "siqs"
+    ],
+    "budget_s": 1500,
+    "limits": {
+      "affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cpu_max": [
+        "400000",
+        "100000"
+      ],
+      "memory_max": "8589934592",
+      "swap_max": "0",
+      "cpu": "AMD EPYC 9V45 96-Core Processor"
+    },
+    "power": null,
+    "verifier": "OpenSSL 3.0.13 30 Jan 2024",
+    "sha256": "126ced192c8b5346e3eecfc8526672844bdb1e6f077e28e46b03aad79a8573a0"
+  },
+  "runs": [
+    {
+      "engine": "gnfs",
+      "wall_s": 491.41494633,
+      "returncode": 0,
+      "status": "verified",
+      "factors": [
+        "1039612653882824620274973502908803544440851037647",
+        "1297707482886149821481870049839150940826807718197"
+      ],
+      "power_samples": [],
+      "limits": {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cpu_max": [
+          "400000",
+          "100000"
+        ],
+        "memory_max": "8589934592",
+        "swap_max": "0",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      },
+      "engine_s": 490.86712674100005,
+      "cpu_s": 1856.759704,
+      "core_equivalents": 3.7826116332693354,
+      "memory_peak_bytes": 694378496,
+      "peak_method": "cgroup",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "exit_code": 0,
+      "cpu_delta": {
+        "usage_usec": 1856759704,
+        "user_usec": 1778956272,
+        "system_usec": 77803431,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 4906,
+        "nr_throttled": 178,
+        "throttled_usec": 85428,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "eligible": true
+    },
+    {
+      "engine": "siqs",
+      "wall_s": 376.705400379,
+      "returncode": 0,
+      "status": "verified",
+      "factors": [
+        "1039612653882824620274973502908803544440851037647",
+        "1297707482886149821481870049839150940826807718197"
+      ],
+      "power_samples": [],
+      "limits": {
+        "affinity": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cpu_max": [
+          "400000",
+          "100000"
+        ],
+        "memory_max": "8589934592",
+        "swap_max": "0",
+        "cpu": "AMD EPYC 9V45 96-Core Processor"
+      },
+      "engine_s": 376.555916796,
+      "cpu_s": 1494.470644,
+      "core_equivalents": 3.968788106467685,
+      "memory_peak_bytes": 314736640,
+      "peak_method": "cgroup",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "exit_code": 0,
+      "cpu_delta": {
+        "usage_usec": 1494470644,
+        "user_usec": 1493577402,
+        "system_usec": 893241,
+        "nice_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 3765,
+        "nr_throttled": 611,
+        "throttled_usec": 428669,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "eligible": true
+    }
+  ],
+  "comparison": {
+    "status": "matched",
+    "gnfs_over_siqs": [
+      {
+        "wall_s": 1.3045073042106423,
+        "cpu_s": 1.2424196563877103,
+        "memory_peak_bytes": 2.206220718375846
+      }
+    ]
+  }
+}
