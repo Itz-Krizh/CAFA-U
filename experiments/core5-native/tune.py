@@ -16,7 +16,7 @@ OPTIONS = r'''
 #endif
 static int cafa_sparse_avx2;
 static uint32_t cafa_sieve_block = SIQS_SIEVE_BLOCK_SIZE;
-static double cafa_fb_scale = 1.0;
+static double cafa_fb_scale = 1.0, cafa_pair_scale = 1.0;
 static uint32_t cafa_poly_cap;
 
 static int cafa_read_setting(const char *name, double low, double high, double *result) {
@@ -39,6 +39,7 @@ int cafa_native_settings(int journaling) {
   if (!cafa_read_setting("CAFA_NATIVE_SPARSE_AVX2", 0, 1, &sparse) ||
       !cafa_read_setting("CAFA_NATIVE_BLOCK_KIB", 0, 128, &block) ||
       !cafa_read_setting("CAFA_NATIVE_FB_SCALE", 0.75, 1.25, &cafa_fb_scale) ||
+      !cafa_read_setting("CAFA_NATIVE_PAIR_SCALE", 1, 8, &cafa_pair_scale) ||
       !cafa_read_setting("CAFA_NATIVE_POLYS", 1, 8000000, &cap))
     return 0;
   if (getenv("CAFA_NATIVE_BLOCK_KIB") != NULL) {
@@ -64,7 +65,7 @@ int cafa_native_settings(int journaling) {
     return 0;
   }
   cafa_poly_cap = (uint32_t)cap;
-  if (journaling && (cafa_fb_scale != 1.0 || cafa_sparse_avx2 || cafa_poly_cap ||
+  if (journaling && (cafa_pair_scale != 1.0 || cafa_fb_scale != 1.0 || cafa_sparse_avx2 || cafa_poly_cap ||
                      cafa_sieve_block != SIQS_SIEVE_BLOCK_SIZE)) {
     fprintf(stderr, "Core V: experimental settings require a cold run\n");
     return 0;
@@ -119,6 +120,13 @@ def update(source, name, edit):
 def siqs(text):
     anchor = "/* M1 Pro measurements with 64 KiB blocks"
     text = replace_once(text, anchor, OPTIONS + "\n" + anchor)
+    # Admit a wider strip of two-prime products, keeping each endpoint
+    # bounded by the same LP cutoff. No widening of the graph's label set.
+    text = replace_once(text, "  p->r2_scale = policy.r2_scale;",
+        """  p->r2_scale = policy.r2_scale;
+  if (p->bits == 320U && policy.max_large_primes == 2 && cafa_pair_scale > 1.0) {
+    p->r2_scale = cafa_pair_scale;
+  }""")
     text = replace_once(text, "  p->fb_scale = policy.fb_scale;",
         """  p->fb_scale = policy.fb_scale;
   if (p->bits >= 311U && p->bits <= 330U && policy.max_large_primes == 2)
