@@ -1,0 +1,2403 @@
+{
+  "initial_scaling": [
+    {
+      "processors": 8,
+      "sets": [
+        {
+          "id": 256,
+          "group": 0,
+          "logical": 0,
+          "core": 0,
+          "cache": 0,
+          "numa": 0,
+          "efficiency_class": 1,
+          "flags": 0
+        },
+        {
+          "id": 257,
+          "group": 0,
+          "logical": 1,
+          "core": 1,
+          "cache": 0,
+          "numa": 0,
+          "efficiency_class": 1,
+          "flags": 1
+        },
+        {
+          "id": 258,
+          "group": 0,
+          "logical": 2,
+          "core": 2,
+          "cache": 0,
+          "numa": 0,
+          "efficiency_class": 1,
+          "flags": 1
+        },
+        {
+          "id": 259,
+          "group": 0,
+          "logical": 3,
+          "core": 3,
+          "cache": 0,
+          "numa": 0,
+          "efficiency_class": 1,
+          "flags": 1
+        },
+        {
+          "id": 260,
+          "group": 0,
+          "logical": 4,
+          "core": 4,
+          "cache": 4,
+          "numa": 0,
+          "efficiency_class": 0,
+          "flags": 0
+        },
+        {
+          "id": 261,
+          "group": 0,
+          "logical": 5,
+          "core": 5,
+          "cache": 4,
+          "numa": 0,
+          "efficiency_class": 0,
+          "flags": 0
+        },
+        {
+          "id": 262,
+          "group": 0,
+          "logical": 6,
+          "core": 6,
+          "cache": 4,
+          "numa": 0,
+          "efficiency_class": 0,
+          "flags": 0
+        },
+        {
+          "id": 263,
+          "group": 0,
+          "logical": 7,
+          "core": 7,
+          "cache": 4,
+          "numa": 0,
+          "efficiency_class": 0,
+          "flags": 0
+        }
+      ],
+      "power": {
+        "ac": "offline",
+        "battery_saver": false
+      },
+      "affinity": 255,
+      "job": true,
+      "current_job_rate_flags_value": [
+        0,
+        0
+      ]
+    },
+    {
+      "threads": 1,
+      "wall": 3.0017669000008027,
+      "thread_cpu_s": [
+        2.71875
+      ],
+      "cores": 0.9057165631346235,
+      "busy": 2.9305656611769715,
+      "idle": 5.069930646512202,
+      "MiB_s": 1494.2032973975429
+    },
+    {
+      "threads": 2,
+      "wall": 3.000938600001973,
+      "thread_cpu_s": [
+        2.71875,
+        2.75
+      ],
+      "cores": 1.8223465151857503,
+      "busy": 3.3895645182454954,
+      "idle": 4.607933331255397,
+      "MiB_s": 3103.862238299003
+    },
+    {
+      "threads": 4,
+      "wall": 3.000843400001031,
+      "thread_cpu_s": [
+        2.4375,
+        2.421875,
+        2.40625,
+        2.34375
+      ],
+      "cores": 3.202224747881445,
+      "busy": 5.404730550082829,
+      "idle": 2.598227884866408,
+      "MiB_s": 5488.873561344234
+    },
+    {
+      "threads": 8,
+      "wall": 3.00422830000025,
+      "thread_cpu_s": [
+        1.375,
+        1.046875,
+        1.265625,
+        1.203125,
+        1.328125,
+        1.34375,
+        1.125,
+        1.0625
+      ],
+      "cores": 3.245425788712259,
+      "busy": 5.41944498692015,
+      "idle": 2.5692954160638717,
+      "MiB_s": 5682.657339989301
+    },
+    {
+      "threads": 8,
+      "wall": 3.003628900001786,
+      "thread_cpu_s": [
+        1.09375,
+        1.203125,
+        1.234375,
+        1.015625,
+        1.203125,
+        1.140625,
+        0.875,
+        1.046875
+      ],
+      "cores": 2.9339509950762426,
+      "busy": 5.378910157639778,
+      "idle": 2.621828548791536,
+      "MiB_s": 5174.407530834038
+    },
+    {
+      "threads": 4,
+      "wall": 3.001987299998291,
+      "thread_cpu_s": [
+        2.3125,
+        2.328125,
+        2.296875,
+        2.234375
+      ],
+      "cores": 3.055267755464929,
+      "busy": 5.454719945020861,
+      "idle": 2.519164554761543,
+      "MiB_s": 5383.76694665204
+    },
+    {
+      "threads": 2,
+      "wall": 3.0013116000009177,
+      "thread_cpu_s": [
+        2.390625,
+        2.4375
+      ],
+      "cores": 1.6086716887371921,
+      "busy": 5.299766275516056,
+      "idle": 2.6967376529639657,
+      "MiB_s": 2743.6338166278642
+    },
+    {
+      "threads": 1,
+      "wall": 3.0007649999970454,
+      "thread_cpu_s": [
+        2.546875
+      ],
+      "cores": 0.8487419041486114,
+      "busy": 5.774569151538712,
+      "idle": 2.2285983740834703,
+      "MiB_s": 1489.2035864202628
+    },
+    {
+      "threads": 1,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 0.7899715851068047,
+      "wall": 16.73319679999986,
+      "busy": 3.7780437746360893
+    },
+    {
+      "threads": 2,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 1.5720023050234118,
+      "wall": 9.571789400000853,
+      "busy": 5.101253585875558
+    },
+    {
+      "threads": 4,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 3.125887572996866,
+      "wall": 5.933314800000517,
+      "busy": 5.0456618280219
+    },
+    {
+      "threads": 8,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 3.180696957608793,
+      "wall": 5.924409100000048,
+      "busy": 5.076983120561299
+    },
+    {
+      "threads": 8,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 2.4482324015528825,
+      "wall": 7.594765099998767,
+      "busy": 5.096026603904614
+    },
+    {
+      "threads": 4,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 2.6760563485347997,
+      "wall": 6.7029604999988806,
+      "busy": 5.167958993642554
+    },
+    {
+      "threads": 2,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 1.7765561852640994,
+      "wall": 7.889210099998309,
+      "busy": 5.060313325919481
+    },
+    {
+      "threads": 1,
+      "prefix": {
+        "polynomials": 32768,
+        "raw_relations": 4594,
+        "lp_free": 72,
+        "target": 62431
+      },
+      "status": "work_limit",
+      "cores": 0.393412855717006,
+      "wall": 43.25131920000058,
+      "busy": 5.320285698938795
+    }
+  ],
+  "q0": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        0,
+        0
+      ],
+      "high_requested": false
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "offline",
+      "battery_saver": false
+    },
+    "engine_wall_s": 13.714917499997682,
+    "verified_wall_s": 13.73085269999865,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 13.714449200000672,
+      "process_cpu_s": 36.4375,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49233920,
+      "page_faults": 12673,
+      "system_cpu_s": 59029.171875,
+      "system_idle_s": 182071.515625
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 2.6569,
+    "timeline_wall_cpu_power": [
+      [
+        0.043,
+        0,
+        null
+      ],
+      [
+        10.061,
+        27.75,
+        null
+      ],
+      [
+        13.714,
+        36.4375,
+        null
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 14s of est 28m. 139/62431 LP-free, 9071 orig, 65536 polys. 10.2 LP-free/s, 668.6 orig/s, 4830.5 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 13.567s (work limit reached), 668.6 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.002s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 13.629s"
+    ]
+  },
+  "q1": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "offline",
+      "battery_saver": false
+    },
+    "engine_wall_s": 3.6879039999985253,
+    "verified_wall_s": 3.7023094999967725,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 3.687238200000138,
+      "process_cpu_s": 23.09375,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49037312,
+      "page_faults": 12622,
+      "system_cpu_s": 59063.65625,
+      "system_idle_s": 182075.65625
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 6.2632,
+    "timeline_wall_cpu_power": [
+      [
+        0.029,
+        0,
+        null
+      ],
+      [
+        3.687,
+        23.09375,
+        null
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 4s elapsed. 139/62431 LP-free, 9071 orig, 65536 polys. 38.9 LP-free/s, 2538.3 orig/s, 18338.5 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 3.574s (work limit reached), 2538.2 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.001s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 3.626s"
+    ]
+  },
+  "q2": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "offline",
+      "battery_saver": false
+    },
+    "engine_wall_s": 3.752792600000248,
+    "verified_wall_s": 3.769058899997617,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 3.752270099997986,
+      "process_cpu_s": 22.59375,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49008640,
+      "page_faults": 12616,
+      "system_cpu_s": 59098.640625,
+      "system_idle_s": 182079.1875
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 6.0214,
+    "timeline_wall_cpu_power": [
+      [
+        0.028,
+        0,
+        null
+      ],
+      [
+        3.752,
+        22.59375,
+        null
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 4s elapsed. 139/62431 LP-free, 9071 orig, 65536 polys. 38.2 LP-free/s, 2491.3 orig/s, 17998.9 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 3.641s (work limit reached), 2491.2 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.001s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 3.693s"
+    ]
+  },
+  "q3": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        0,
+        0
+      ],
+      "high_requested": false
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "offline",
+      "battery_saver": false
+    },
+    "engine_wall_s": 13.745166400000016,
+    "verified_wall_s": 13.766209699999308,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 13.744155500000488,
+      "process_cpu_s": 36.359375,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49340416,
+      "page_faults": 12696,
+      "system_cpu_s": 59171.234375,
+      "system_idle_s": 182127.0625
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 2.6454,
+    "timeline_wall_cpu_power": [
+      [
+        0.032,
+        0,
+        null
+      ],
+      [
+        10.046,
+        26.25,
+        null
+      ],
+      [
+        13.744,
+        36.359375,
+        null
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 14s of est 31m. 139/62431 LP-free, 9071 orig, 65536 polys. 10.2 LP-free/s, 667.0 orig/s, 4818.9 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 13.600s (work limit reached), 667.0 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.002s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 13.660s"
+    ]
+  },
+  "highfull": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 650,
+    "status": "verified",
+    "settings": {
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": null
+    },
+    "power": {
+      "ac": "offline",
+      "battery_saver": false
+    },
+    "engine_wall_s": 492.40399120000075,
+    "verified_wall_s": 493.0888455000022,
+    "sub100": false,
+    "factors": [
+      "1039612653882824620274973502908803544440851037647",
+      "1297707482886149821481870049839150940826807718197"
+    ],
+    "final_sample": {
+      "wall_s": 492.4029690999996,
+      "process_cpu_s": 2876.75,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 283947008,
+      "page_faults": 147023,
+      "system_cpu_s": 63111.5,
+      "system_idle_s": 182130.078125
+    },
+    "prefix": null,
+    "cores": 5.8423,
+    "timeline_wall_cpu_power": [
+      [
+        0.029,
+        0,
+        null
+      ],
+      [
+        10.128,
+        65.046875,
+        null
+      ],
+      [
+        20.685,
+        130.578125,
+        null
+      ],
+      [
+        30.925,
+        192.484375,
+        null
+      ],
+      [
+        40.937,
+        256.921875,
+        null
+      ],
+      [
+        50.946,
+        317.8125,
+        null
+      ],
+      [
+        60.953,
+        382.703125,
+        null
+      ],
+      [
+        70.966,
+        443.421875,
+        null
+      ],
+      [
+        80.969,
+        508.40625,
+        null
+      ],
+      [
+        90.976,
+        571.125,
+        null
+      ],
+      [
+        100.985,
+        638.828125,
+        null
+      ],
+      [
+        111.554,
+        704.375,
+        null
+      ],
+      [
+        121.556,
+        769.15625,
+        null
+      ],
+      [
+        131.568,
+        830.3125,
+        null
+      ],
+      [
+        141.57,
+        896.5625,
+        null
+      ],
+      [
+        151.584,
+        955.140625,
+        null
+      ],
+      [
+        161.586,
+        1016.390625,
+        null
+      ],
+      [
+        171.586,
+        1079.328125,
+        null
+      ],
+      [
+        181.592,
+        1143.65625,
+        null
+      ],
+      [
+        192.679,
+        1211.640625,
+        null
+      ],
+      [
+        202.694,
+        1262.1875,
+        null
+      ],
+      [
+        212.702,
+        1308.484375,
+        null
+      ],
+      [
+        222.704,
+        1364.03125,
+        null
+      ],
+      [
+        232.716,
+        1425.8125,
+        null
+      ],
+      [
+        242.726,
+        1491.421875,
+        null
+      ],
+      [
+        252.734,
+        1556.09375,
+        null
+      ],
+      [
+        262.736,
+        1621.75,
+        null
+      ],
+      [
+        272.96,
+        1681.953125,
+        null
+      ],
+      [
+        283.596,
+        1743.75,
+        null
+      ],
+      [
+        293.934,
+        1802.6875,
+        null
+      ],
+      [
+        303.935,
+        1858.265625,
+        null
+      ],
+      [
+        313.945,
+        1916.546875,
+        null
+      ],
+      [
+        323.947,
+        1977.3125,
+        null
+      ],
+      [
+        333.951,
+        2042.40625,
+        null
+      ],
+      [
+        343.952,
+        2102.015625,
+        null
+      ],
+      [
+        353.956,
+        2162.890625,
+        null
+      ],
+      [
+        363.961,
+        2222.359375,
+        null
+      ],
+      [
+        374.142,
+        2278.0625,
+        null
+      ],
+      [
+        384.301,
+        2342.265625,
+        null
+      ],
+      [
+        394.306,
+        2406.328125,
+        null
+      ],
+      [
+        404.315,
+        2468.875,
+        null
+      ],
+      [
+        414.326,
+        2530.3125,
+        null
+      ],
+      [
+        424.333,
+        2586.78125,
+        null
+      ],
+      [
+        434.341,
+        2645.65625,
+        null
+      ],
+      [
+        444.357,
+        2704.6875,
+        null
+      ],
+      [
+        454.365,
+        2758.09375,
+        null
+      ],
+      [
+        466.442,
+        2807.421875,
+        null
+      ],
+      [
+        476.455,
+        2836.453125,
+        null
+      ],
+      [
+        486.456,
+        2863.9375,
+        null
+      ],
+      [
+        492.403,
+        2876.75,
+        null
+      ]
+    ],
+    "log": [
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 15s of est 5m 36s. 647/62431 LP-free, 40118 orig, 292864 polys. 43.1 LP-free/s, 2671.2 orig/s, 19499.7 polys/s",
+      "# siqs 30s of est 6m 42s. 1149/62431 LP-free, 67769 orig, 493568 polys. 32.8 LP-free/s, 1804.6 orig/s, 13098.6 polys/s",
+      "# siqs 46s of est 7m 2s. 1743/62431 LP-free, 98194 orig, 718848 polys. 37.7 LP-free/s, 1932.2 orig/s, 14307.0 polys/s",
+      "# siqs 1m 1s of est 7m 4s. 2397/62431 LP-free, 129354 orig, 946176 polys. 43.5 LP-free/s, 2074.3 orig/s, 15133.4 polys/s",
+      "# siqs 1m 16s of est 7m 13s. 3044/62431 LP-free, 158547 orig, 1.2M polys. 42.4 LP-free/s, 1912.1 orig/s, 14084.8 polys/s",
+      "# siqs 1m 31s of est 7m 16s. 3734/62431 LP-free, 188682 orig, 1.4M polys. 45.6 LP-free/s, 1993.3 orig/s, 14359.3 polys/s",
+      "# siqs 1m 47s of est 7m 18s. 4531/62431 LP-free, 219294 orig, 1.6M polys. 52.0 LP-free/s, 1998.0 orig/s, 14569.9 polys/s",
+      "# siqs 2m 2s of est 7m 19s. 5391/62431 LP-free, 249153 orig, 1.8M polys. 57.3 LP-free/s, 1990.3 orig/s, 14607.0 polys/s",
+      "# siqs 2m 17s of est 7m 20s. 6271/62431 LP-free, 279146 orig, 2.0M polys. 58.5 LP-free/s, 1994.4 orig/s, 14435.6 polys/s",
+      "# siqs 2m 32s of est 7m 25s. 7190/62431 LP-free, 306898 orig, 2.2M polys. 60.1 LP-free/s, 1815.5 orig/s, 13397.9 polys/s",
+      "# siqs 2m 47s of est 7m 26s. 8298/62431 LP-free, 336844 orig, 2.5M polys. 73.3 LP-free/s, 1980.4 orig/s, 14627.7 polys/s",
+      "# siqs 3m 2s of est 7m 27s. 9494/62431 LP-free, 366665 orig, 2.7M polys. 79.3 LP-free/s, 1978.0 orig/s, 14399.0 polys/s",
+      "# siqs 3m 17s of est 7m 33s. 10538/62431 LP-free, 391482 orig, 2.9M polys. 69.1 LP-free/s, 1643.6 orig/s, 11936.2 polys/s",
+      "# siqs 3m 32s of est 7m 41s. 11638/62431 LP-free, 414377 orig, 3.0M polys. 73.2 LP-free/s, 1522.7 orig/s, 11169.2 polys/s",
+      "# siqs 3m 48s of est 7m 44s. 13026/62431 LP-free, 441351 orig, 3.2M polys. 91.0 LP-free/s, 1767.6 orig/s, 12883.4 polys/s",
+      "# siqs 4m 3s of est 7m 44s. 14616/62431 LP-free, 470747 orig, 3.4M polys. 104.9 LP-free/s, 1939.5 orig/s, 14187.7 polys/s",
+      "# siqs 4m 18s of est 7m 43s. 16543/62431 LP-free, 500884 orig, 3.7M polys. 128.3 LP-free/s, 2006.2 orig/s, 14587.5 polys/s",
+      "# siqs 4m 33s of est 7m 43s. 18469/62431 LP-free, 529472 orig, 3.9M polys. 128.0 LP-free/s, 1900.4 orig/s, 13750.2 polys/s",
+      "# siqs 4m 48s of est 7m 46s. 20377/62431 LP-free, 555186 orig, 4.1M polys. 126.5 LP-free/s, 1705.1 orig/s, 12493.6 polys/s",
+      "# siqs 5m 3s of est 7m 51s. 22437/62431 LP-free, 580734 orig, 4.2M polys. 137.3 LP-free/s, 1702.9 orig/s, 12422.2 polys/s",
+      "# siqs 5m 18s of est 7m 54s. 24583/62431 LP-free, 606334 orig, 4.4M polys. 142.0 LP-free/s, 1693.9 orig/s, 12331.5 polys/s",
+      "# siqs 5m 33s of est 7m 54s. 27306/62431 LP-free, 635309 orig, 4.6M polys. 181.1 LP-free/s, 1926.6 orig/s, 14162.2 polys/s",
+      "# siqs 5m 48s of est 7m 54s. 30190/62431 LP-free, 663243 orig, 4.8M polys. 189.6 LP-free/s, 1836.5 orig/s, 13330.0 polys/s",
+      "# siqs 6m 4s of est 7m 53s. 33426/62431 LP-free, 691869 orig, 5.1M polys. 211.7 LP-free/s, 1873.0 orig/s, 13533.8 polys/s",
+      "# siqs 6m 19s of est 7m 53s. 36636/62431 LP-free, 718051 orig, 5.2M polys. 213.0 LP-free/s, 1737.1 orig/s, 12772.5 polys/s",
+      "# siqs 6m 34s of est 7m 51s. 40475/62431 LP-free, 747651 orig, 5.5M polys. 254.0 LP-free/s, 1958.1 orig/s, 14360.9 polys/s",
+      "# siqs 6m 49s of est 7m 50s. 44480/62431 LP-free, 776299 orig, 5.7M polys. 266.6 LP-free/s, 1907.1 orig/s, 13906.4 polys/s",
+      "# siqs 7m 4s of est 7m 49s. 48668/62431 LP-free, 804038 orig, 5.9M polys. 278.1 LP-free/s, 1842.3 orig/s, 13329.7 polys/s",
+      "# siqs 7m 19s of est 7m 49s. 53072/62431 LP-free, 831063 orig, 6.1M polys. 287.9 LP-free/s, 1766.7 orig/s, 12986.5 polys/s",
+      "# siqs 7m 35s of est 7m 51s. 57184/62431 LP-free, 854941 orig, 6.2M polys. 269.5 LP-free/s, 1564.9 orig/s, 11543.2 polys/s",
+      "# siqs 7m 50s of est 7m 58s. 59996/62431 LP-free, 870784 orig, 6.4M polys. 181.5 LP-free/s, 1022.8 orig/s, 7404.0 polys/s",
+      "# siqs collection 8m 04.3s (target reached), 1827.1 rels/s",
+      "# siqs relations 62570/62431 LP-free, 884791 originals",
+      "#",
+      "# siqs building matrix from 62570 LP-free relations",
+      "# siqs matrix: 61489 rows x 61553 columns, 4549616 nonzeros",
+      "# siqs Lanczos using 8 threads",
+      "# siqs solve: matrix 1.395s, Lanczos 5.980s, dependencies 0.394s, 974 iterations",
+      "# siqs 2/64 dependencies tested, split found",
+      "# siqs used 3159 families, 6460640 polynomials, 383212000 candidates, 62570 LP-free relations",
+      "# siqs accepted 14498 smooth, 265821 one-LP, 604472 two-LP",
+      "# siqs cofactor splits: 604472 tried, 604472 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 822221 across 907231 labels",
+      "# siqs wall time 8m 12.1s"
+    ]
+  },
+  "clean0": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        0,
+        0
+      ],
+      "high_requested": false
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 38.95052559999749,
+    "verified_wall_s": 38.97804629999882,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 38.9498274999969,
+      "process_cpu_s": 37.34375,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 48943104,
+      "page_faults": 12596,
+      "system_cpu_s": 63450.984375,
+      "system_idle_s": 182197.46875,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 0.9588,
+    "timeline_wall_cpu_power": [
+      [
+        0.124,
+        0,
+        "online"
+      ],
+      [
+        10.164,
+        8.359375,
+        "online"
+      ],
+      [
+        20.334,
+        15.859375,
+        "online"
+      ],
+      [
+        30.455,
+        24.34375,
+        "online"
+      ],
+      [
+        38.95,
+        37.34375,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 20s of est 2h 11m. 29/62431 LP-free, 2315 orig, 16384 polys. 1.4 LP-free/s, 114.1 orig/s, 807.6 polys/s",
+      "# siqs 36s of est 1h 4m. 126/62431 LP-free, 8281 orig, 59392 polys. 6.4 LP-free/s, 392.1 orig/s, 2826.5 polys/s",
+      "# siqs 38s of est 1h 4m. 139/62431 LP-free, 9071 orig, 65536 polys. 4.9 LP-free/s, 297.9 orig/s, 2316.8 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 38.157s (work limit reached), 237.7 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.003s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 38.338s"
+    ]
+  },
+  "clean1": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 8.150939499999367,
+    "verified_wall_s": 8.168481799999427,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 8.140606700002536,
+      "process_cpu_s": 33.40625,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49082368,
+      "page_faults": 12632,
+      "system_cpu_s": 63525.8125,
+      "system_idle_s": 182199.046875,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 4.1037,
+    "timeline_wall_cpu_power": [
+      [
+        0.035,
+        0,
+        "online"
+      ],
+      [
+        8.141,
+        33.40625,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 8s elapsed. 139/62431 LP-free, 9071 orig, 65536 polys. 17.4 LP-free/s, 1136.3 orig/s, 8209.6 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 7.983s (work limit reached), 1136.3 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.002s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 8.042s"
+    ]
+  },
+  "clean2": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 8.611486999998306,
+    "verified_wall_s": 8.634927600000083,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 8.607345299998997,
+      "process_cpu_s": 34.421875,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 48857088,
+      "page_faults": 12577,
+      "system_cpu_s": 63603.625,
+      "system_idle_s": 182200.28125,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 3.9991,
+    "timeline_wall_cpu_power": [
+      [
+        0.031,
+        0,
+        "online"
+      ],
+      [
+        8.607,
+        34.421875,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 8s elapsed. 139/62431 LP-free, 9071 orig, 65536 polys. 16.4 LP-free/s, 1072.7 orig/s, 7749.9 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 8.457s (work limit reached), 1072.7 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.003s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 8.527s"
+    ]
+  },
+  "clean3": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        0,
+        0
+      ],
+      "high_requested": false
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "1d88b5c7ae04a0c40b422d10f99c0963303eb65b2df840e9c7d0328923968896",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 65536
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 27.13062229999923,
+    "verified_wall_s": 27.149539899997762,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 27.129949499998474,
+      "process_cpu_s": 33.53125,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 49078272,
+      "page_faults": 12623,
+      "system_cpu_s": 63749.546875,
+      "system_idle_s": 182280.28125,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 65536,
+      "raw_relations": 9071,
+      "lp_free": 139,
+      "target": 62431
+    },
+    "cores": 1.2359,
+    "timeline_wall_cpu_power": [
+      [
+        0.03,
+        0,
+        "online"
+      ],
+      [
+        11.144,
+        5.15625,
+        "online"
+      ],
+      [
+        21.154,
+        19.859375,
+        "online"
+      ],
+      [
+        27.13,
+        33.53125,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=65536",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 19s of est 1h 46m. 37/62431 LP-free, 2606 orig, 18432 polys. 2.0 LP-free/s, 140.6 orig/s, 994.7 polys/s",
+      "# siqs 27s of est 1h 47m. 139/62431 LP-free, 9071 orig, 65536 polys. 12.1 LP-free/s, 766.6 orig/s, 5585.2 polys/s",
+      "# cafa prefix 65536 9071 139 62431",
+      "# siqs collection 26.963s (work limit reached), 336.4 rels/s",
+      "# siqs relations 139/62431 LP-free, 9071 originals",
+      "# siqs polynomial guard reached: 65536/65536 polynomials (1.1xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 139 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.002s, no columns remain after reduction",
+      "# siqs used 32 families, 65536 polynomials, 3889272 candidates, 139 LP-free relations",
+      "# siqs accepted 136 smooth, 2704 one-LP, 6231 two-LP",
+      "# siqs cofactor splits: 6231 tried, 6231 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 8932 across 15013 labels",
+      "# siqs wall time 27.020s"
+    ]
+  },
+  "p1": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "38337f70d2b316dfe3c2c4a70c9a9c0e9e3e5284895228b4045634fbf86c8d1f",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 196608
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 24.762595500000316,
+    "verified_wall_s": 24.77583400000003,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 24.761990300001344,
+      "process_cpu_s": 109.421875,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 54898688,
+      "page_faults": 14102,
+      "system_cpu_s": 63964.265625,
+      "system_idle_s": 182284.4375,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 196608,
+      "raw_relations": 26985,
+      "lp_free": 423,
+      "target": 62431
+    },
+    "cores": 4.4189,
+    "timeline_wall_cpu_power": [
+      [
+        0.115,
+        0,
+        "online"
+      ],
+      [
+        10.164,
+        46.75,
+        "online"
+      ],
+      [
+        20.535,
+        90.734375,
+        "online"
+      ],
+      [
+        24.762,
+        109.421875,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=196608",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 16s of est 15m. 244/62431 LP-free, 16071 orig, 116736 polys. 15.2 LP-free/s, 1002.4 orig/s, 7280.9 polys/s",
+      "# siqs 24s of est 15m. 423/62431 LP-free, 26985 orig, 196608 polys. 21.2 LP-free/s, 1295.6 orig/s, 9481.8 polys/s",
+      "# cafa prefix 196608 26985 423 62431",
+      "# siqs collection 24.457s (work limit reached), 1103.4 rels/s",
+      "# siqs relations 423/62431 LP-free, 26985 originals",
+      "# siqs polynomial guard reached: 196608/196608 polynomials (3.2xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 423 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.003s, no columns remain after reduction",
+      "# siqs used 96 families, 196608 polynomials, 11668818 candidates, 423 LP-free relations",
+      "# siqs accepted 411 smooth, 8098 one-LP, 18476 two-LP",
+      "# siqs cofactor splits: 18476 tried, 18476 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 26562 across 43887 labels",
+      "# siqs wall time 24.517s"
+    ]
+  },
+  "p4": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "38337f70d2b316dfe3c2c4a70c9a9c0e9e3e5284895228b4045634fbf86c8d1f",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 120,
+    "status": "work_limit",
+    "settings": {
+      "pair_scale": 4,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": 196608
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 23.742643400000816,
+    "verified_wall_s": 23.761967800001003,
+    "sub100": false,
+    "factors": [],
+    "final_sample": {
+      "wall_s": 23.74197490000006,
+      "process_cpu_s": 110.828125,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 59514880,
+      "page_faults": 15777,
+      "system_cpu_s": 64161.375,
+      "system_idle_s": 182287.203125,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": {
+      "polynomials": 196608,
+      "raw_relations": 39414,
+      "lp_free": 423,
+      "target": 62431
+    },
+    "cores": 4.668,
+    "timeline_wall_cpu_power": [
+      [
+        0.032,
+        0,
+        "online"
+      ],
+      [
+        10.047,
+        48.25,
+        "online"
+      ],
+      [
+        20.595,
+        97.21875,
+        "online"
+      ],
+      [
+        23.742,
+        110.828125,
+        "online"
+      ]
+    ],
+    "log": [
+      "# cafa settings block_bytes=32768 sparse_avx2=0 fb_scale=1.000000 poly_cap=196608",
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 2854133238897992, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 15s of est 9m 29s. 249/62431 LP-free, 23771 orig, 118784 polys. 16.5 LP-free/s, 1579.9 orig/s, 7895.0 polys/s",
+      "# siqs 24s of est 9m 37s. 423/62431 LP-free, 39414 orig, 196608 polys. 20.3 LP-free/s, 1825.7 orig/s, 9082.8 polys/s",
+      "# cafa prefix 196608 39414 423 62431",
+      "# siqs collection 23.614s (work limit reached), 1669.1 rels/s",
+      "# siqs relations 423/62431 LP-free, 39414 originals",
+      "# siqs polynomial guard reached: 196608/196608 polynomials (3.2xFB); stopping collection",
+      "#",
+      "# siqs building matrix from 423 LP-free relations",
+      "# siqs matrix: 0 rows x 0 columns, 0 nonzeros",
+      "# siqs matrix 0.004s, no columns remain after reduction",
+      "# siqs used 96 families, 196608 polynomials, 11668818 candidates, 423 LP-free relations",
+      "# siqs accepted 411 smooth, 8098 one-LP, 30905 two-LP",
+      "# siqs cofactor splits: 33827 tried, 30905 usable via ECM, 0 unsplit, 2922 rejected splits",
+      "# siqs LP combination rank 38991 across 67990 labels",
+      "# siqs wall time 23.666s"
+    ]
+  },
+  "pairfull": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "38337f70d2b316dfe3c2c4a70c9a9c0e9e3e5284895228b4045634fbf86c8d1f",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 650,
+    "status": "verified",
+    "settings": {
+      "pair_scale": 4,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": null
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 554.7464275999992,
+    "verified_wall_s": 554.7900422999992,
+    "sub100": false,
+    "factors": [
+      "1039612653882824620274973502908803544440851037647",
+      "1297707482886149821481870049839150940826807718197"
+    ],
+    "final_sample": {
+      "wall_s": 554.733279600001,
+      "process_cpu_s": 3023.15625,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 385544192,
+      "page_faults": 182668,
+      "system_cpu_s": 68597.625,
+      "system_idle_s": 182307.5625,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": null,
+    "cores": 5.4497,
+    "timeline_wall_cpu_power": [
+      [
+        0.091,
+        0,
+        "online"
+      ],
+      [
+        10.268,
+        50.125,
+        "online"
+      ],
+      [
+        20.435,
+        103.171875,
+        "online"
+      ],
+      [
+        30.444,
+        152.34375,
+        "online"
+      ],
+      [
+        40.454,
+        199.046875,
+        "online"
+      ],
+      [
+        50.461,
+        247.03125,
+        "online"
+      ],
+      [
+        60.463,
+        291.546875,
+        "online"
+      ],
+      [
+        70.47,
+        339.109375,
+        "online"
+      ],
+      [
+        81.304,
+        397.046875,
+        "online"
+      ],
+      [
+        91.32,
+        449.53125,
+        "online"
+      ],
+      [
+        101.331,
+        498.40625,
+        "online"
+      ],
+      [
+        111.336,
+        552.265625,
+        "online"
+      ],
+      [
+        121.346,
+        603.34375,
+        "online"
+      ],
+      [
+        131.355,
+        655.875,
+        "online"
+      ],
+      [
+        141.547,
+        707.296875,
+        "online"
+      ],
+      [
+        152.453,
+        767,
+        "online"
+      ],
+      [
+        163.179,
+        825.359375,
+        "online"
+      ],
+      [
+        173.192,
+        882.328125,
+        "online"
+      ],
+      [
+        183.202,
+        936.609375,
+        "online"
+      ],
+      [
+        193.218,
+        989.765625,
+        "online"
+      ],
+      [
+        203.228,
+        1045.984375,
+        "online"
+      ],
+      [
+        213.234,
+        1099.453125,
+        "online"
+      ],
+      [
+        223.665,
+        1158.578125,
+        "online"
+      ],
+      [
+        234.157,
+        1214.6875,
+        "online"
+      ],
+      [
+        244.476,
+        1266.640625,
+        "online"
+      ],
+      [
+        254.487,
+        1317.640625,
+        "online"
+      ],
+      [
+        264.49,
+        1370.53125,
+        "online"
+      ],
+      [
+        274.492,
+        1422.140625,
+        "online"
+      ],
+      [
+        284.494,
+        1474.90625,
+        "online"
+      ],
+      [
+        294.496,
+        1523.453125,
+        "online"
+      ],
+      [
+        304.58,
+        1578.40625,
+        "online"
+      ],
+      [
+        314.919,
+        1635.21875,
+        "online"
+      ],
+      [
+        324.933,
+        1687.75,
+        "online"
+      ],
+      [
+        334.938,
+        1741.90625,
+        "online"
+      ],
+      [
+        344.945,
+        1796.875,
+        "online"
+      ],
+      [
+        354.953,
+        1848.828125,
+        "online"
+      ],
+      [
+        364.963,
+        1894.296875,
+        "online"
+      ],
+      [
+        375.73,
+        1934.78125,
+        "online"
+      ],
+      [
+        385.988,
+        1984.328125,
+        "online"
+      ],
+      [
+        396.881,
+        2049.921875,
+        "online"
+      ],
+      [
+        406.884,
+        2114.25,
+        "online"
+      ],
+      [
+        416.9,
+        2177.390625,
+        "online"
+      ],
+      [
+        426.903,
+        2231.5,
+        "online"
+      ],
+      [
+        436.917,
+        2287.09375,
+        "online"
+      ],
+      [
+        446.945,
+        2345.609375,
+        "online"
+      ],
+      [
+        457.135,
+        2406.90625,
+        "online"
+      ],
+      [
+        467.916,
+        2472.78125,
+        "online"
+      ],
+      [
+        478.028,
+        2532.421875,
+        "online"
+      ],
+      [
+        488.035,
+        2593.8125,
+        "online"
+      ],
+      [
+        498.049,
+        2655.578125,
+        "online"
+      ],
+      [
+        508.053,
+        2719.625,
+        "online"
+      ],
+      [
+        518.055,
+        2783.84375,
+        "online"
+      ],
+      [
+        528.06,
+        2852.125,
+        "online"
+      ],
+      [
+        538.068,
+        2921.578125,
+        "online"
+      ],
+      [
+        548.187,
+        2992.265625,
+        "online"
+      ],
+      [
+        554.733,
+        3023.15625,
+        "online"
+      ]
+    ],
+    "log": [
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 2854133238897992, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 16s of est 8m 45s. 291/62431 LP-free, 26652 orig, 133120 polys. 18.7 LP-free/s, 1710.3 orig/s, 8542.7 polys/s",
+      "# siqs 32s of est 8m 26s. 620/62431 LP-free, 56005 orig, 280576 polys. 20.6 LP-free/s, 1838.1 orig/s, 9233.8 polys/s",
+      "# siqs 47s of est 8m 29s. 950/62431 LP-free, 82367 orig, 411648 polys. 21.8 LP-free/s, 1739.8 orig/s, 8650.5 polys/s",
+      "# siqs 1m 2s of est 8m 38s. 1294/62431 LP-free, 108469 orig, 542720 polys. 21.8 LP-free/s, 1653.5 orig/s, 8303.2 polys/s",
+      "# siqs 1m 18s of est 8m 25s. 1665/62431 LP-free, 138242 orig, 692224 polys. 24.4 LP-free/s, 1954.6 orig/s, 9814.7 polys/s",
+      "# siqs 1m 33s of est 8m 12s. 2137/62431 LP-free, 170574 orig, 854016 polys. 29.9 LP-free/s, 2050.9 orig/s, 10263.1 polys/s",
+      "# siqs 1m 48s of est 8m 1s. 2591/62431 LP-free, 202826 orig, 1.0M polys. 30.3 LP-free/s, 2149.9 orig/s, 10784.7 polys/s",
+      "# siqs 2m 4s of est 7m 58s. 3069/62431 LP-free, 232685 orig, 1.2M polys. 31.2 LP-free/s, 1946.1 orig/s, 9744.0 polys/s",
+      "# siqs 2m 19s of est 7m 51s. 3580/62431 LP-free, 265026 orig, 1.3M polys. 33.8 LP-free/s, 2140.1 orig/s, 10570.8 polys/s",
+      "# siqs 2m 34s of est 7m 47s. 4124/62431 LP-free, 296361 orig, 1.5M polys. 36.0 LP-free/s, 2070.9 orig/s, 10286.4 polys/s",
+      "# siqs 2m 49s of est 7m 41s. 4726/62431 LP-free, 329468 orig, 1.6M polys. 40.0 LP-free/s, 2198.1 orig/s, 11014.1 polys/s",
+      "# siqs 3m 4s of est 7m 38s. 5373/62431 LP-free, 361749 orig, 1.8M polys. 42.5 LP-free/s, 2118.0 orig/s, 10615.5 polys/s",
+      "# siqs 3m 19s of est 7m 34s. 6060/62431 LP-free, 394883 orig, 2.0M polys. 45.5 LP-free/s, 2196.7 orig/s, 10862.2 polys/s",
+      "# siqs 3m 35s of est 7m 31s. 6788/62431 LP-free, 427643 orig, 2.1M polys. 47.6 LP-free/s, 2140.1 orig/s, 10703.1 polys/s",
+      "# siqs 3m 51s of est 7m 27s. 7682/62431 LP-free, 463900 orig, 2.3M polys. 55.8 LP-free/s, 2262.7 orig/s, 11247.5 polys/s",
+      "# siqs 4m 6s of est 7m 27s. 8445/62431 LP-free, 493606 orig, 2.5M polys. 50.7 LP-free/s, 1972.8 orig/s, 9928.8 polys/s",
+      "# siqs 4m 22s of est 7m 27s. 9341/62431 LP-free, 526154 orig, 2.6M polys. 55.7 LP-free/s, 2022.7 orig/s, 10054.7 polys/s",
+      "# siqs 4m 38s of est 7m 26s. 10368/62431 LP-free, 559312 orig, 2.8M polys. 65.1 LP-free/s, 2101.3 orig/s, 10382.8 polys/s",
+      "# siqs 4m 53s of est 7m 26s. 11384/62431 LP-free, 590566 orig, 2.9M polys. 66.9 LP-free/s, 2057.6 orig/s, 10247.3 polys/s",
+      "# siqs 5m 8s of est 7m 23s. 12586/62431 LP-free, 623369 orig, 3.1M polys. 80.0 LP-free/s, 2183.5 orig/s, 10905.6 polys/s",
+      "# siqs 5m 23s of est 7m 22s. 13752/62431 LP-free, 654583 orig, 3.3M polys. 76.9 LP-free/s, 2058.3 orig/s, 10263.5 polys/s",
+      "# siqs 5m 38s of est 7m 20s. 15142/62431 LP-free, 688185 orig, 3.4M polys. 91.6 LP-free/s, 2215.0 orig/s, 11070.0 polys/s",
+      "# siqs 5m 54s of est 7m 19s. 16626/62431 LP-free, 719791 orig, 3.6M polys. 96.9 LP-free/s, 2063.0 orig/s, 10293.1 polys/s",
+      "# siqs 6m 10s of est 7m 22s. 17929/62431 LP-free, 746299 orig, 3.7M polys. 81.8 LP-free/s, 1663.5 orig/s, 8225.5 polys/s",
+      "# siqs 6m 25s of est 7m 24s. 19482/62431 LP-free, 775942 orig, 3.9M polys. 101.7 LP-free/s, 1940.5 orig/s, 9652.6 polys/s",
+      "# siqs 6m 40s of est 7m 19s. 21761/62431 LP-free, 815087 orig, 4.1M polys. 151.8 LP-free/s, 2607.9 orig/s, 13098.2 polys/s",
+      "# siqs 6m 55s of est 7m 14s. 24417/62431 LP-free, 857944 orig, 4.3M polys. 172.2 LP-free/s, 2777.9 orig/s, 13805.5 polys/s",
+      "# siqs 7m 10s of est 10m. 27060/62431 LP-free, 897086 orig, 4.5M polys. 175.6 LP-free/s, 2600.2 orig/s, 12924.6 polys/s",
+      "# siqs 7m 25s of est 9m 54s. 29825/62431 LP-free, 933521 orig, 4.7M polys. 182.6 LP-free/s, 2406.5 orig/s, 12038.9 polys/s",
+      "# siqs 7m 40s of est 9m 43s. 33158/62431 LP-free, 973294 orig, 4.9M polys. 222.1 LP-free/s, 2650.8 orig/s, 13240.1 polys/s",
+      "# siqs 7m 56s of est 9m 34s. 36952/62431 LP-free, 1.0M orig, 5.1M polys. 251.1 LP-free/s, 2699.7 orig/s, 13418.7 polys/s",
+      "# siqs 8m 11s of est 9m 29s. 40955/62431 LP-free, 1.1M orig, 5.3M polys. 262.4 LP-free/s, 2651.3 orig/s, 13290.5 polys/s",
+      "# siqs 8m 26s of est 9m 25s. 45349/62431 LP-free, 1.1M orig, 5.5M polys. 291.2 LP-free/s, 2676.4 orig/s, 13438.2 polys/s",
+      "# siqs 8m 41s of est 9m 21s. 50366/62431 LP-free, 1.1M orig, 5.7M polys. 331.1 LP-free/s, 2866.6 orig/s, 14327.1 polys/s",
+      "# siqs 8m 56s of est 9m 16s. 56108/62431 LP-free, 1.2M orig, 5.9M polys. 382.7 LP-free/s, 3044.0 orig/s, 15015.6 polys/s",
+      "# siqs collection 9m 10.8s (target reached), 2236.0 rels/s",
+      "# siqs relations 62639/62431 LP-free, 1231707 originals",
+      "#",
+      "# siqs building matrix from 62639 LP-free relations",
+      "# siqs matrix: 61646 rows x 61710 columns, 4809180 nonzeros",
+      "# siqs Lanczos using 8 threads",
+      "# siqs solve: matrix 0.370s, Lanczos 3.065s, dependencies 0.096s, 976 iterations",
+      "# siqs 1/64 dependencies tested, split found",
+      "# siqs used 3004 families, 6144160 polynomials, 364447185 candidates, 62639 LP-free relations",
+      "# siqs accepted 13792 smooth, 252648 one-LP, 965267 two-LP",
+      "# siqs cofactor splits: 1054955 tried, 965267 usable via ECM, 0 unsplit, 89688 rejected splits",
+      "# siqs LP combination rank 1169068 across 1349664 labels",
+      "# siqs wall time 9m 14.4s"
+    ]
+  },
+  "acfull": {
+    "scheduling": {
+      "before": [
+        1,
+        0,
+        0
+      ],
+      "after": [
+        1,
+        1,
+        0
+      ],
+      "high_requested": true
+    },
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "program": "cafa-native-control.exe",
+    "sha256": "38337f70d2b316dfe3c2c4a70c9a9c0e9e3e5284895228b4045634fbf86c8d1f",
+    "threads": 8,
+    "core_class": "all",
+    "processor_mask": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "budget_s": 650,
+    "status": "verified",
+    "settings": {
+      "pair_scale": 1,
+      "pair_confirmed": true,
+      "block_kib": null,
+      "sparse_avx2": false,
+      "fb_scale": 1,
+      "polynomials": null
+    },
+    "power": {
+      "ac": "online",
+      "battery_saver": false
+    },
+    "engine_wall_s": 479.53645419999884,
+    "verified_wall_s": 479.833385599999,
+    "sub100": false,
+    "factors": [
+      "1039612653882824620274973502908803544440851037647",
+      "1297707482886149821481870049839150940826807718197"
+    ],
+    "final_sample": {
+      "wall_s": 479.53513819999716,
+      "process_cpu_s": 2753.6875,
+      "working_set_bytes": 32768,
+      "peak_working_set_bytes": 283922432,
+      "page_faults": 146801,
+      "system_cpu_s": 72616.03125,
+      "system_idle_s": 183140.046875,
+      "power": {
+        "ac": "online",
+        "battery_saver": false
+      }
+    },
+    "prefix": null,
+    "cores": 5.7424,
+    "timeline_wall_cpu_power": [
+      [
+        0.016,
+        0,
+        "online"
+      ],
+      [
+        10.103,
+        63.5,
+        "online"
+      ],
+      [
+        20.306,
+        128.84375,
+        "online"
+      ],
+      [
+        30.437,
+        191.34375,
+        "online"
+      ],
+      [
+        40.539,
+        260.265625,
+        "online"
+      ],
+      [
+        50.6,
+        330.53125,
+        "online"
+      ],
+      [
+        60.666,
+        395.203125,
+        "online"
+      ],
+      [
+        70.814,
+        454.390625,
+        "online"
+      ],
+      [
+        81.107,
+        512.25,
+        "online"
+      ],
+      [
+        91.935,
+        568.78125,
+        "online"
+      ],
+      [
+        102.215,
+        622.703125,
+        "online"
+      ],
+      [
+        112.28,
+        684.453125,
+        "online"
+      ],
+      [
+        122.4,
+        745.15625,
+        "online"
+      ],
+      [
+        132.705,
+        807.703125,
+        "online"
+      ],
+      [
+        143.206,
+        871.03125,
+        "online"
+      ],
+      [
+        153.774,
+        936.046875,
+        "online"
+      ],
+      [
+        164.249,
+        992.328125,
+        "online"
+      ],
+      [
+        175.251,
+        1059.21875,
+        "online"
+      ],
+      [
+        186.06,
+        1121.328125,
+        "online"
+      ],
+      [
+        196.893,
+        1188.40625,
+        "online"
+      ],
+      [
+        207.14,
+        1250.03125,
+        "online"
+      ],
+      [
+        217.153,
+        1310.5625,
+        "online"
+      ],
+      [
+        227.161,
+        1364.765625,
+        "online"
+      ],
+      [
+        237.162,
+        1425.96875,
+        "online"
+      ],
+      [
+        247.176,
+        1487.171875,
+        "online"
+      ],
+      [
+        257.184,
+        1548.609375,
+        "online"
+      ],
+      [
+        267.189,
+        1609.75,
+        "online"
+      ],
+      [
+        277.41,
+        1672.28125,
+        "online"
+      ],
+      [
+        287.52,
+        1739.484375,
+        "online"
+      ],
+      [
+        297.631,
+        1810,
+        "online"
+      ],
+      [
+        307.828,
+        1870.796875,
+        "online"
+      ],
+      [
+        318.021,
+        1930.84375,
+        "online"
+      ],
+      [
+        328.225,
+        1995.75,
+        "online"
+      ],
+      [
+        338.518,
+        2061.40625,
+        "online"
+      ],
+      [
+        348.671,
+        2120.328125,
+        "online"
+      ],
+      [
+        358.678,
+        2181.125,
+        "online"
+      ],
+      [
+        368.681,
+        2243.828125,
+        "online"
+      ],
+      [
+        378.682,
+        2304.453125,
+        "online"
+      ],
+      [
+        388.691,
+        2366.140625,
+        "online"
+      ],
+      [
+        398.7,
+        2420.765625,
+        "online"
+      ],
+      [
+        408.714,
+        2453.09375,
+        "online"
+      ],
+      [
+        419.211,
+        2490.015625,
+        "online"
+      ],
+      [
+        429.219,
+        2533.296875,
+        "online"
+      ],
+      [
+        439.223,
+        2577.8125,
+        "online"
+      ],
+      [
+        449.233,
+        2627.921875,
+        "online"
+      ],
+      [
+        459.247,
+        2677.46875,
+        "online"
+      ],
+      [
+        469.248,
+        2720.265625,
+        "online"
+      ],
+      [
+        479.535,
+        2753.6875,
+        "online"
+      ]
+    ],
+    "log": [
+      "# psiqs 8 workers, asynchronous family collection",
+      "# siqs trying 1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459 (320 bits)",
+      "# siqs 2-LP, policy [311-330], q 12, FB 62334, M 135936",
+      "# siqs mult 1, d 1, LP 433326578, R 713533309724498, pmin 409, pmax 1646641",
+      "# siqs block sieve 30208 bytes (max 32768)",
+      "#",
+      "# siqs 15s of est 5m 59s. 618/62431 LP-free, 38401 orig, 280576 polys. 40.3 LP-free/s, 2502.5 orig/s, 18284.5 polys/s",
+      "# siqs 30s of est 5m 48s. 1365/62431 LP-free, 78397 orig, 573440 polys. 49.6 LP-free/s, 2655.3 orig/s, 19442.9 polys/s",
+      "# siqs 46s of est 6m 2s. 2054/62431 LP-free, 113010 orig, 827392 polys. 45.5 LP-free/s, 2284.7 orig/s, 16762.5 polys/s",
+      "# siqs 1m 1s of est 6m 12s. 2754/62431 LP-free, 146182 orig, 1.1M polys. 46.6 LP-free/s, 2207.4 orig/s, 16217.3 polys/s",
+      "# siqs 1m 16s of est 6m 28s. 3430/62431 LP-free, 175467 orig, 1.3M polys. 44.3 LP-free/s, 1918.7 orig/s, 13820.6 polys/s",
+      "# siqs 1m 31s of est 6m 43s. 4099/62431 LP-free, 202615 orig, 1.5M polys. 44.4 LP-free/s, 1801.5 orig/s, 13046.4 polys/s",
+      "# siqs 1m 46s of est 6m 54s. 4816/62431 LP-free, 229827 orig, 1.7M polys. 47.5 LP-free/s, 1802.5 orig/s, 13294.8 polys/s",
+      "# siqs 2m 1s of est 6m 59s. 5703/62431 LP-free, 259906 orig, 1.9M polys. 58.7 LP-free/s, 1989.5 orig/s, 14494.3 polys/s",
+      "# siqs 2m 16s of est 7m 3s. 6603/62431 LP-free, 289657 orig, 2.1M polys. 59.6 LP-free/s, 1970.5 orig/s, 14378.6 polys/s",
+      "# siqs 2m 31s of est 7m 5s. 7681/62431 LP-free, 320012 orig, 2.3M polys. 71.7 LP-free/s, 2018.0 orig/s, 14840.4 polys/s",
+      "# siqs 2m 46s of est 7m 11s. 8660/62431 LP-free, 346370 orig, 2.5M polys. 65.1 LP-free/s, 1752.6 orig/s, 12936.7 polys/s",
+      "# siqs 3m 2s of est 7m 14s. 9886/62431 LP-free, 376165 orig, 2.8M polys. 79.4 LP-free/s, 1929.1 orig/s, 14055.5 polys/s",
+      "# siqs 3m 17s of est 7m 16s. 11200/62431 LP-free, 405768 orig, 3.0M polys. 86.7 LP-free/s, 1953.5 orig/s, 14190.4 polys/s",
+      "# siqs 3m 32s of est 7m 17s. 12760/62431 LP-free, 436051 orig, 3.2M polys. 103.4 LP-free/s, 2008.0 orig/s, 14666.0 polys/s",
+      "# siqs 3m 47s of est 7m 20s. 14208/62431 LP-free, 463546 orig, 3.4M polys. 96.1 LP-free/s, 1824.4 orig/s, 13317.8 polys/s",
+      "# siqs 4m 2s of est 7m 21s. 16053/62431 LP-free, 493173 orig, 3.6M polys. 122.7 LP-free/s, 1970.8 orig/s, 14440.9 polys/s",
+      "# siqs 4m 17s of est 7m 21s. 18107/62431 LP-free, 524328 orig, 3.8M polys. 135.0 LP-free/s, 2047.4 orig/s, 14805.0 polys/s",
+      "# siqs 4m 33s of est 7m 22s. 20267/62431 LP-free, 553857 orig, 4.0M polys. 141.6 LP-free/s, 1936.2 orig/s, 14100.0 polys/s",
+      "# siqs 4m 48s of est 7m 21s. 22893/62431 LP-free, 586288 orig, 4.3M polys. 174.4 LP-free/s, 2153.8 orig/s, 15777.0 polys/s",
+      "# siqs 5m 3s of est 7m 20s. 25855/62431 LP-free, 620341 orig, 4.5M polys. 197.1 LP-free/s, 2265.9 orig/s, 16489.4 polys/s",
+      "# siqs 5m 18s of est 7m 24s. 28645/62431 LP-free, 648408 orig, 4.7M polys. 184.5 LP-free/s, 1856.2 orig/s, 13544.5 polys/s",
+      "# siqs 5m 33s of est 7m 22s. 32061/62431 LP-free, 679856 orig, 5.0M polys. 224.7 LP-free/s, 2068.6 orig/s, 15088.3 polys/s",
+      "# siqs 5m 48s of est 7m 22s. 35568/62431 LP-free, 709352 orig, 5.2M polys. 229.8 LP-free/s, 1932.8 orig/s, 14090.7 polys/s",
+      "# siqs 6m 3s of est 7m 20s. 39385/62431 LP-free, 738904 orig, 5.4M polys. 252.3 LP-free/s, 1953.0 orig/s, 14211.5 polys/s",
+      "# siqs 6m 18s of est 7m 21s. 43312/62431 LP-free, 768362 orig, 5.6M polys. 260.5 LP-free/s, 1953.8 orig/s, 14398.7 polys/s",
+      "# siqs 6m 34s of est 7m 20s. 47395/62431 LP-free, 795824 orig, 5.8M polys. 270.9 LP-free/s, 1822.1 orig/s, 13180.6 polys/s",
+      "# siqs 6m 49s of est 7m 27s. 50047/62431 LP-free, 812726 orig, 5.9M polys. 173.7 LP-free/s, 1107.1 orig/s, 8048.6 polys/s",
+      "# siqs 7m 4s of est 7m 34s. 52510/62431 LP-free, 827669 orig, 6.0M polys. 162.5 LP-free/s, 985.7 orig/s, 7295.1 polys/s",
+      "# siqs 7m 19s of est 7m 41s. 55274/62431 LP-free, 844462 orig, 6.2M polys. 183.1 LP-free/s, 1112.6 orig/s, 8141.0 polys/s",
+      "# siqs 7m 34s of est 7m 46s. 58641/62431 LP-free, 863099 orig, 6.3M polys. 223.2 LP-free/s, 1235.6 orig/s, 9097.3 polys/s",
+      "# siqs 7m 49s of est 7m 51s. 61709/62431 LP-free, 879983 orig, 6.4M polys. 204.0 LP-free/s, 1122.5 orig/s, 8169.6 polys/s",
+      "# siqs collection 7m 52.8s (target reached), 1872.0 rels/s",
+      "# siqs relations 62609/62431 LP-free, 885023 originals",
+      "#",
+      "# siqs building matrix from 62609 LP-free relations",
+      "# siqs matrix: 61484 rows x 61548 columns, 4544740 nonzeros",
+      "# siqs Lanczos using 8 threads",
+      "# siqs solve: matrix 0.590s, Lanczos 5.646s, dependencies 0.279s, 974 iterations",
+      "# siqs 2/63 dependencies tested, split found",
+      "# siqs used 3159 families, 6462432 polynomials, 383319008 candidates, 62609 LP-free relations",
+      "# siqs accepted 14503 smooth, 265887 one-LP, 604633 two-LP",
+      "# siqs cofactor splits: 604633 tried, 604633 usable via ECM, 0 unsplit, 0 rejected splits",
+      "# siqs LP combination rank 822414 across 907417 labels",
+      "# siqs wall time 7m 59.3s"
+    ]
+  }
+}
