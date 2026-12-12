@@ -1,0 +1,42 @@
+name: Core V paired hosted control
+on:
+  push:
+    branches: [rc5/sub100]
+    paths:
+      - '.github/workflows/core5-pair.yml'
+      - 'benchmarks/core5_pair/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and provision before either clock starts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgmp-dev
+          bash benchmarks/core5_pair/build.sh pair-bin
+      - name: Sequential cold runs on one machine
+        run: python3 benchmarks/core5_pair/run.py pair-bin/msiqs pair-results --hosted
+      - name: Show diagnostics
+        if: always()
+        run: |
+          for f in pair-results/*/{stderr,stdout}.txt; do
+            if test -f "$f"; then tail -n 25 "$f"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core5-pair
+          retention-days: 14
+          path: |
+            pair-bin/build.txt
+            pair-results/*.json
+            pair-results/*/*.json
+            pair-results/*/*.jsonl
+            pair-results/*/*.txt
