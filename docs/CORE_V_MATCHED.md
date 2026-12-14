@@ -1,12 +1,57 @@
-# Core V | Same-machine comparison of GNFS and SIQS
+# Core V | Matched GNFS and SIQS runs
 
-The question is whether 320-bit balanced inputs justify replacing the present polynomial-family collector. The laptop result and a hosted result answer different questions. The tests use only the fixed [synthetic development composite](../benchmarks/core5_sub100_development.txt). No holdout, checkpoint, or stored relation database is used.
+**14 December 2026 · First verified laptop completion under 450 s.** The standard two-large-prime msiqs build finished in **414.120 s** under WSL2 and Docker. Stock CADO-NFS finished in **654.773 s** under the same limits. Keep SIQS as the reference for this [synthetic 320-bit development input](../benchmarks/core5_sub100_development.txt). The 300, 200, 150 and 100 s milestones remain open.
 
-**Result.** SIQS finished in 376.71 s and GNFS in 491.41 s on one four-vCPU AMD VM. Keep SIQS as the reference. Both laptop WSL runs verified their factors, but a power change disqualified the pair.
+| Environment | SIQS verified wall | GNFS verified wall | Interpretation |
+|---|---:|---:|---|
+| Core Ultra 7 256V, WSL2 and Docker, 8 logical processors | **414.120 s** | 654.773 s | One accepted laptop pair |
+| Same laptop, native Windows, 8 workers | **479.833 s** | — | Separate Windows record |
+| Hosted EPYC 9V45, 4 vCPUs | 376.705 s | 491.415 s | One accepted hosted pair |
 
-## Laptop evidence
+## What CAFA-U contributed
 
-The [reference](CORE_V_CAPACITY.md) remains **479.8333856 s** on a Core Ultra 7 256V with eight workers, HighQoS, AC power, Balanced plan, standard 2LP, and no pair widening. The 472.8 s collection consumed 98.5% of verified elapsed time. There were 6,462,432 polynomials and 62,609 combinations after eliminating large primes. CPU time was 2,753.69 s, equivalent to 5.74 occupied logical cores on average. Peak Windows working set was 270.8 MiB. These numbers are replayed from the saved run, not a new Windows timing.
+Dana Jacobsen's [msiqs](https://github.com/danaj/msiqs/tree/4e0abea785a48b3ab248db438a3eeb2b3dc30dc3) provides the SIQS algorithms and Block Lanczos. [CADO-NFS](https://cado-nfs.gitlabpages.inria.fr/) provides the GNFS pipeline. CAFA-U supplied the experimental build patches, paired testing, resource measurements, eligibility rules, independent checks and cost analysis. The winning run used the standard 2LP policy. The record measures that existing backend under the CAFA-U harness. The released automatic dispatcher was outside this test.
+
+## Accepted laptop comparison
+
+The [complete PAIR summary](../benchmarks/core5_pair_laptop.json) preserves every reported counter, factor and power reading. The separate MACHINE and TRIAL records in the terminal output matched the corresponding parts of PAIR. The [reviewer](../benchmarks/core5_review_pair.py) recomputed the ratios and checked the returned factors against the [Lucas certificate](../benchmarks/core5_dev_lucas.json). Both products and both OpenSSL prime tests were also rechecked offline. The record includes the harness's OpenSSL and product checks. The later deterministic proof review was outside the clock. No new factorization was run for this analysis.
+
+| Metric | GNFS first | SIQS second |
+|---|---:|---:|
+| Verified wall seconds | 654.773 | **414.120** |
+| Inner engine seconds | 654.270 | 413.371 |
+| Total group CPU seconds | 4,698.496 | 3,266.934 |
+| User CPU seconds | 4,440.936 | 3,257.455 |
+| System CPU seconds | 257.560 | 9.479 |
+| Average cores occupied | 7.181 | 7.903 |
+| Peak cgroup memory MiB | 781.52 | 303.29 |
+| AC and plan samples matching baseline | 32/32 | 20/20 |
+| Verified and eligible | Yes | Yes |
+
+Each engine received only the composite, a fresh work directory, CPUs 0–7, eight CPUs of quota, 8 GiB memory and no swap. The Balanced plan and AC state matched at every sample. The pair used the same image, a 60 s pause and the same OpenSSL 3.5.9 verifier. No holdout, saved relations or factor hints were used.
+
+### What explains the 240.653 s difference?
+
+SIQS used **36.75% less wall time** (a 1.581× speedup) and **30.47% less CPU time** relative to GNFS. The data separate two effects.
+
+1. **More processor time.** GNFS used an additional 1,431.562 CPU seconds. User-mode work accounts for 1,183.481 s (82.7%) of that gap and system time for 248.080 s. Even ignoring all system time, the user-mode difference remains. The counters do not identify the responsible instructions, files or system calls.
+2. **Lower average occupancy.** For the inner timer, elapsed seconds equal total CPU seconds divided by average occupied cores. The measured GNFS/SIQS CPU ratio of 1.4382 multiplied by the SIQS/GNFS occupancy ratio of 1.1005 gives 1.5828, the inner elapsed-time ratio. Outer overhead was 0.503 s for GNFS and 0.749 s for SIQS. This accounting identity does not isolate the cause of the scheduling difference.
+
+GNFS used 2.58× the peak cgroup memory. Neither container recorded a memory-limit event. This rules out an observed hit on the cap, but says little about cache misses or bandwidth. CPU time is sensitive to clock speed, core assignment and stalls. It is not an instruction count.
+
+The laptop transcript contains no per-phase stdout, stderr or usage series. The [hosted phase analysis](#what-the-hosted-phase-logs-show) below identifies plausible sources of extra work. It cannot assign parts of the laptop's 240.653 s gap to specific phases. The offline commands below can process the original laptop logs without rerunning a solver.
+
+### Gap to 100 seconds
+
+**Measured:** 414.120 s is 35.880 s below 450 and 314.120 s above 100. Getting below 100 s requires a speedup greater than 4.1412× over this run.
+
+**Conditional calculation:** 3,266.934 CPU seconds divided across eight continuously occupied cores would take 408.367 s at unchanged CPU cost, before outer overhead. A sub-100 run has less than 800 CPU seconds available on eight cores. That requires over 75.51% less group CPU time on this CPU-only path. Even perfect scheduling would save only about 5.00 s of the current inner timer. This calculation only constrains the measured workload at fixed CPU cost. Other algorithms or hardware can change that cost.
+
+The Windows run used fewer recorded CPU seconds but occupied 5.74 cores on average. The faster WSL result does not isolate a virtualization benefit. Builds, accounting boundaries, scheduler behavior and background load differed. The earlier **eligible GNFS trial** took 823.024 s even on AC. Its repeat took 20.44% less wall time and 19.25% less CPU time. This spread cautions against generalizing from one accepted pair. We cannot attribute it to a particular background application.
+
+## Native Windows reference
+
+The [native Windows reference](CORE_V_CAPACITY.md) remains **479.8333856 s** on a Core Ultra 7 256V with eight workers, HighQoS, AC power, Balanced plan, standard 2LP, and no pair widening. The 472.8 s collection consumed 98.5% of verified elapsed time. There were 6,462,432 polynomials and 62,609 combinations after eliminating large primes. CPU time was 2,753.69 s, equivalent to 5.74 occupied logical cores on average. Peak Windows working set was 270.8 MiB. These numbers are replayed from the saved run, not a new Windows timing.
 
 On 12 December the executable, libgmp-10.dll and libwinpthread-1.dll passed the SHA-256 checks in [the reference launcher](../benchmarks/core5_reference.ps1). The saved factors passed the separate Lucas certificate again. The exact [Windows build](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48991789581) came from 3a66722b99b169f9f43bfb47f24d839d75918a74. The wrapper rejects other binary sets and never edits the system power plan. From a checkout with the original extracted binaries, check the fingerprints or repeat the reference as follows.
 
@@ -15,9 +60,9 @@ On 12 December the executable, libgmp-10.dll and libwinpthread-1.dll passed the 
 .\benchmarks\core5_reference.ps1 -BinaryDir .\core5-windows -OutputDir .\new-reference
 ```
 
-### Preliminary WSL2 and Docker results, recorded 14 December 2026
+## Preliminary WSL2 and Docker results, recorded 14 December 2026
 
-**Two verified splits, zero accepted laptop pairs.** After the automated WSL access denial, the operator ran [the paired harness](https://github.com/Itz-Krizh/CAFA-U/tree/f6c95e679883849401355b3da4706caf054af2f3/benchmarks/core5_pair) manually. The [original PAIR data](../benchmarks/core5_pair_laptop_preliminary.json) are transcribed from the terminal output with numeric precision and all power samples preserved. Both trial records match their corresponding entries in PAIR.
+**Excluded first attempt.** Both factorizations verified, but this pair failed the power check. After the automated WSL access denial, the operator ran [the paired harness](https://github.com/Itz-Krizh/CAFA-U/tree/f6c95e679883849401355b3da4706caf054af2f3/benchmarks/core5_pair) manually. The [original PAIR data](../benchmarks/core5_pair_laptop_preliminary.json) are transcribed from the terminal output with numeric precision and all power samples preserved. Both trial records match their corresponding entries in PAIR.
 
 | Engine in run order | Verified wall s | Group CPU s | Effective cores | Peak MiB | Factors verified | Trial eligible |
 |---|---:|---:|---:|---:|---|---|
@@ -32,7 +77,7 @@ The Core Ultra 7 256V exposed CPUs 0–7. Both containers recorded an eight-CPU 
 
 Effective cores equal group CPU seconds divided by the inner engine elapsed time, not the full verified clock. Core occupancy does not reveal clock frequency, core mix or work completed per CPU second. The power change could affect all three. The log cannot identify the size or direction of its effect, so we cannot correct the SIQS time to an AC equivalent. No laptop speed ratio, architecture ranking, new reference time or milestone follows from this pair.
 
-The native Windows result uses a different build, scheduler and memory accounting. It cannot substitute for the missing eligible Linux control. The hosted result below remains separate. A controlled follow-up should rerun both engines on uninterrupted AC in a fresh directory, preferably in both orders using `--repeat`. Keep this attempt out of matched aggregates.
+The native Windows result uses a different build, scheduler and memory accounting. It cannot substitute for the missing eligible Linux control. The hosted result below remains separate. The accepted follow-up above used fresh directories and uninterrupted reported AC power. This earlier attempt stays out of matched aggregates.
 
 ## Experimental design
 
@@ -62,27 +107,51 @@ Both returned the same two 160-bit primes. The [captured summary](../benchmarks/
 
 **Why the times differ.** For the inner measurement, elapsed time equals total CPU time divided by average busy cores. GNFS required 1.242× the CPU seconds and achieved 3.783 rather than 3.969 cores. Multiplying 1.242 by 3.969/3.783 gives about 1.304. Both occupied most of their allowance. The larger contribution was additional processor work. The extra 76.91 system CPU seconds explain only part of the 362.29 CPU-second gap. The counters alone cannot attribute that system time to any specific operation.
 
-- SIQS spent 374.4 s collecting (99.4% of verified wall time), processing 6,458,176 polynomials. It kept 884,435 originals. Subtracting the large-prime rank of 821,926 leaves 62,509 combinations. The reduced matrix was 61,492 × 61,556. Matrix construction, Lanczos and dependencies took 0.184 + 1.658 + 0.140 = 1.982 s. The third dependency split the input.
-- CADO processed 51,209 special-q values and reported 2,523,828 relations. Its aggregate lattice-sieving timer reported 787.78 s across work units. That is not elapsed wall time. The singleton purge reported 18.44 s real and the square root 3.25 s real. CADO's own whole-job CPU figure (1,704.83 s) has different coverage from the common cgroup counter (1,856.76 s). We compare like counters. The available log excerpt does not isolate the full linear algebra cost, so we do not assign the remainder to that stage.
+### What the hosted phase logs show
+
+[Recovered phase counters](../benchmarks/core5_hosted_phases.json) come from the complete archived streams for the same hosted job. The archive SHA-256 matched the GitHub artifact digest. Its summary matched the checked-in hosted result. The earlier [tail excerpts](../benchmarks/core5_pair_phases.txt) omitted most of filtering and linear algebra.
+
+**CADO repeatedly needed more relations.** A relation can help form a square only if its odd prime exponents can cancel. A prime appearing in just one row forces that row out. Removing the row may strand another prime. This is why the number of rows left after filtering matters more than the initial count.
+
+| Hosted CADO purge | Raw relations | Unique | Rows left | Prime columns | Rows minus columns |
+|---|---:|---:|---:|---:|---:|
+| First | 2,208,903 | 1,616,418 | 322,376 | 384,292 | −61,916 |
+| Sixth | 2,491,249 | 1,827,629 | 649,877 | 656,198 | −6,321 |
+| Seventh | 2,523,828 | 1,851,696 | 650,710 | 650,560 | +150 |
+
+Six additional collection rounds added 314,925 raw relations before CADO accepted the seventh purge. Excess counts rows minus columns. It does not measure rank or guarantee useful factors. CADO reported 51,209 special-q values and an aggregate lattice-sieve timer of 787.78 s across work units. It cannot be interpreted as elapsed time. Cumulative real timers for duplicate splitting, duplicate elimination and singleton removal were 4.33, 25.70 and 18.44 s. These counters already include earlier passes. Some pipeline work can overlap, so summing phase timers would not give a reliable critical path.
+
+**The final matrix also cost more.** CADO merged to 156,774 rows with weight 13,542,162. Its Block Wiedemann stage alone took 42.37 real seconds and 142.48 CPU seconds. The square root took another 3.25 real seconds. SIQS reduced to 61,492 rows with 4,558,080 nonzeros. Its Lanczos step took 1.658 real seconds, and its complete matrix, solve and dependency checks took 1.982 s. Matrix conventions and solvers differ, so the row counts serve only as context. Even removing the full 42.37 s from the hosted GNFS time would leave a 72.34 s gap to SIQS with everything else fixed.
+
+**SIQS still spent 374.4 s collecting** (99.4% of hosted wall time) across 6,458,176 polynomials. The 884,435 originals minus large-prime rank 821,926 gave 62,509 combinations. The third dependency split the input. The native Windows control independently spent 98.5% in collection. These two observations favor collection research, but neither is a direct phase measurement of the 414.120 s run.
 
 ## Decision and limits of the evidence
 
-**Keep standard two-large-prime SIQS as the 320-bit reference. Do not replace it with stock GNFS on this evidence.** GNFS lost by 114.71 s in verified wall time, consumed 24.2% more CPU time and used 2.21× the memory in this pair. The result challenges the assumption that a better large-input growth rate already gives a faster 320-bit solver. It does not locate the crossover point, rule out tuned GNFS, or establish an Intel laptop winner. There was one fixed input and one order. No confidence interval or scaling prediction is justified.
+**Keep standard 2LP SIQS as the development reference.** Stock GNFS lost on the laptop and hosted machine. Both tests used the same single composite and GNFS-first order. Neither establishes a universal winner at 320 bits, a crossover size or a confidence interval. Keep the preliminary pair excluded. No dispatcher, Core IV or checkpoint behavior changes follow from this study.
 
-The historical Windows reference and this hosted SIQS run required nearly the same polynomial count (a difference of 4,256, under 0.07%). Their elapsed times and processor costs differed materially. Transferring a hosted time ratio to the laptop would be unsafe. The observed hosted 376.71 s does **not** clear the laptop's 450 s milestone. No sub-100 completion or holdout result is claimed.
+The next question is whether the WSL result also spends nearly all its time collecting. Read its saved logs first. If confirmed, assess ways to lower CPU cost per usable combination through to matrix readiness. Require a verified end-to-end improvement before promotion. No new evidence supports repeating the rejected sparse GPU path, 3LP, smaller base, wider products, AVX2 or PGO trials. A second long comparison is warranted only for a defined question, such as testing an order effect or a new algorithm on separate development inputs.
 
-A replacement would need to win the complete laptop comparison, ideally in both orders. Even if GNFS wins under WSL, compare its absolute verified time to the native 479.83 s before changing the default. If it loses, the evidence favors research on reducing SIQS collection cost. Accelerating the two-second matrix phase cannot explain a several-hundred-second gap. No previous failed GPU, 3LP, smaller-base, wider-product or compiler variant was retried.
+### Reproduce the analysis without factoring
 
-To check the published evidence without invoking either engine, run from the repository root.
+Run these commands from the current repository root. The cost audit checks the deterministic proof and eligibility, then recomputes CPU and occupancy ratios independently of the reported speedup.
 
 ```bash
-python3 benchmarks/core5_review_pair.py benchmarks/core5_pair_hosted.json
-python3 benchmarks/test_core5_pair.py -v
+python3 benchmarks/core5_costs.py benchmarks/core5_pair_laptop.json
+python3 benchmarks/core5_costs.py benchmarks/core5_pair_hosted.json
+python3 -m unittest discover -s benchmarks -p 'test_core5_*.py' -v
 ```
+
+For the existing laptop output, set `RESULTS` to the directory containing the accepted summary and both engine folders. The audit checks the summary and trial records against this particular pair before reading the phase streams. A mismatched directory is rejected. If using the older benchmark checkout, run the audit from a checkout of the updated branch and pass an absolute path.
+
+```bash
+python3 benchmarks/core5_costs.py benchmarks/core5_pair_laptop.json --logs "$RESULTS"
+```
+
+To reproduce the hosted phase extraction, use the hosted JSON instead and point `--logs` at the extracted artifact's `pair-results` directory. The saved phase data include hashes of the two source streams. The checks do not authenticate a modified log.
 
 ## Laptop commands
 
-Run inside Ubuntu WSL on AC with Windows interop, an x86-64-v3 processor, eight virtual CPUs and a local Linux Docker daemon with cgroup v2. Check that Docker is using the laptop and allows the current user to run containers. Use the Linux home directory. A daemon on a different host would invalidate the result.
+These are the historical cold-run commands for a future controlled experiment. The laptop measurements used Debian under WSL2. Run inside Debian or Ubuntu WSL on AC with Windows interop, an x86-64-v3 processor, eight virtual CPUs and a local Linux Docker daemon with cgroup v2. Check that Docker is using the laptop and allows the current user to run containers. Use the Linux home directory. A daemon on a different host would invalidate the result.
 
 ```bash
 cd ~
@@ -100,7 +169,7 @@ python3 benchmarks/core5_review_pair.py pair-results/summary.json
 
 If Docker Desktop is already installed, enable integration for the Ubuntu distribution under [WSL integration](https://docs.docker.com/desktop/features/wsl/). If using the Linux engine instead, Docker provides [Ubuntu installation instructions](https://docs.docker.com/engine/install/ubuntu/). Use one daemon. The runner rejects the wrong CPU model, missing controls, and off-AC starts. A missing or changed power sample invalidates the pair. The power plan is sampled before, during and after each run. Keep the computer awake and avoid heavy background workloads.
 
-For reversed-order confirmation use the following command **instead of** the single pair or for a new study with a new output name.
+A future study specifically testing order effects can use the following command in place of the single pair.
 
 ```bash
 python3 benchmarks/core5_pair/run.py pair-bin/msiqs pair-repeat --repeat

@@ -2,7 +2,7 @@
 
 **Experiment of 12 December 2026.** [Starting revision](https://github.com/Itz-Krizh/CAFA-U/commit/363eb5b0f68cb8926a51a9f70353fa7b7d84180e) · [Native build](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48991789581) · [Measurements and engine logs](../benchmarks/core5_capacity_results.json) · [Primality certificate](../benchmarks/core5_dev_lucas.json)
 
-**Best verified laptop result: 479.833 s.** The cold 320-bit development split beat the historical 505.92 s by 26.09 s (5.16%). The milestones below 450, 300, 200, 150 and 100 s are open. Two standard-policy runs cleared 500 s, both on the same composite. The performance of unseen inputs remains unknown.
+**Native Windows reference · 479.833 s.** The cold 320-bit development split beat the historical 505.92 s by 26.09 s (5.16%). The native Windows runs did not clear 450 s. The [later WSL2 and Docker run](CORE_V_MATCHED.md) cleared it in 414.120 s. Two standard-policy runs cleared 500 s, both on the same composite. The performance of unseen inputs remains unknown.
 
 ## What changed
 
@@ -88,7 +88,7 @@ The 4× run preceded the 1× control. Same new executable, HighQoS, eight worker
 
 **Decision.** The extra edges eventually helped enough to save 318,272 polynomials (4.92%). However, the total CPU cost divided by polynomials rose from 426 to 492 microseconds, including downstream phases. The most this unit cost could have increased to break even was 6,462,432 / 6,144,160 − 1 ≈ 5.18%. The observed increase was 15.47%. Total CPU seconds increased 9.8% and wall time increased 15.6%. The wider policy failed the end-to-end test. Retain the original 1× policy. There is no basis here for promoting 4× or assuming 8× would help.
 
-The new best consumed 2,753.69 CPU seconds. Even at eight occupied cores that amount would take 344.21 s. With unchanged non-collection time, collection would need to drop from 472.8 s to below 92.97 s, a 5.09× speedup. Even deleting the entire old 68% sieve fraction in a fixed-share model leaves 32%, exceeding that budget. The 68% came from worker-wall measurements in an earlier run, so this is a sensitivity check, not a physical lower bound. The next useful experiment is a hardware-matched GNFS baseline before committing to a different sieve. No claim of impossibility follows.
+The new best consumed 2,753.69 CPU seconds. Even at eight occupied cores that amount would take 344.21 s. With unchanged non-collection time, collection would need to drop from 472.8 s to below 92.97 s, a 5.09× speedup. Even deleting the entire old 68% sieve fraction in a fixed-share model leaves 32%, exceeding that budget. The 68% came from worker-wall measurements in an earlier run, so this is a sensitivity check, not a physical lower bound. The [subsequent matched GNFS study](CORE_V_MATCHED.md) retained SIQS as the reference. No claim of impossibility follows.
 
 The [candidate checks](https://github.com/Itz-Krizh/CAFA-U/actions/runs/48991789614) passed for the native change. A short functional rerun of the final harness produced identical 16,384-polynomial counts in four trials. An older binary that ignored the new switch was detected as a settings mismatch. The modified engine refused a non-default pair setting with a journal and created no journal file.
 

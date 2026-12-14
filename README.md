@@ -204,6 +204,8 @@ python3 benchmarks/core4_flint.py build-c4/cafa-c4 build-c4/flint-big \
 
 ## Core V experiment
 
+[Matched 320-bit comparison and verified timings](docs/CORE_V_MATCHED.md) · 414.120 s under WSL2 and Docker, 479.833 s on native Windows. These are experimental msiqs results on a single synthetic input using the Core V benchmark harness. The stable release is unchanged.
+
 [Core V build instructions and 288–512-bit benchmark results](docs/CORE_V.md)
 
 ## Verify

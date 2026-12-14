@@ -1,0 +1,116 @@
+{
+  "environment": "hosted",
+  "run_id": 48996895159,
+  "artifact_id": 16627275306,
+  "artifact_digest": "sha256:d0a28f05906bc3f2235ad8c07673a6f0835c54b8b39071c6843e03335fb9614b",
+  "gnfs": {
+    "sha256": "09f8b2f8ac08ff6fb70d31291fac5867ae0eb8ae0f760a95387d107eabedc0f9",
+    "purges": [
+      {
+        "raw": 2208903,
+        "unique": 1616418,
+        "rows": 322376,
+        "primes": 384292,
+        "excess": -61916
+      },
+      {
+        "raw": 2310314,
+        "unique": 1692550,
+        "rows": 450755,
+        "primes": 496662,
+        "excess": -45907
+      },
+      {
+        "raw": 2375276,
+        "unique": 1741247,
+        "rows": 525531,
+        "primes": 558518,
+        "excess": -32987
+      },
+      {
+        "raw": 2425865,
+        "unique": 1778939,
+        "rows": 581124,
+        "primes": 602999,
+        "excess": -21875
+      },
+      {
+        "raw": 2458779,
+        "unique": 1803443,
+        "rows": 615951,
+        "primes": 630259,
+        "excess": -14308
+      },
+      {
+        "raw": 2491249,
+        "unique": 1827629,
+        "rows": 649877,
+        "primes": 656198,
+        "excess": -6321
+      },
+      {
+        "raw": 2523828,
+        "unique": 1851696,
+        "rows": 650710,
+        "primes": 650560,
+        "excess": 150
+      }
+    ],
+    "merged_matrix": {
+      "rows": 156774,
+      "weight": 13542162
+    },
+    "cumulative_timers": {
+      "makefb": {
+        "cpu_s": 0.13,
+        "real_s": 0.0470712
+      },
+      "freerel": {
+        "cpu_s": 8.22,
+        "real_s": 2.30426
+      },
+      "dup1": {
+        "cpu_s": 5.73,
+        "real_s": 4.33249
+      },
+      "dup2": {
+        "cpu_s": 35.66,
+        "real_s": 25.6969
+      },
+      "purge": {
+        "cpu_s": 21.75,
+        "real_s": 18.4364
+      },
+      "merge": {
+        "cpu_s": 5.43,
+        "real_s": 1.60311
+      },
+      "replay": {
+        "cpu_s": 2.49,
+        "real_s": 2.14584
+      },
+      "bwc": {
+        "cpu_s": 142.48,
+        "real_s": 42.37
+      },
+      "characters": {
+        "cpu_s": 3.19,
+        "real_s": 0.970129
+      },
+      "sqrt": {
+        "cpu_s": 8.86,
+        "real_s": 3.24848
+      }
+    }
+  },
+  "siqs": {
+    "sha256": "6d7503a47ca6fd524743fdc934e434309c4520436d61f9887f54384d4552b44f",
+    "collection_s": 374.4,
+    "matrix_rows": 61492,
+    "matrix_columns": 61556,
+    "nonzeros": 4558080,
+    "matrix_s": 0.184,
+    "lanczos_s": 1.658,
+    "dependencies_s": 0.14
+  }
+}
