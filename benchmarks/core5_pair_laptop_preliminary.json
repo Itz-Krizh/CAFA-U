@@ -1,0 +1,629 @@
+{
+  "machine": {
+    "hosted": false,
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "image": "registry.gitlab.com/cado-nfs/cado-nfs/factoring-full@sha256:7b04946e93ce337a9271757190f8ea3dfaaa7a0d7899ff0649f0ccd9f63b5449",
+    "threads": 8,
+    "n": "1349113120246870428673200205647492540302925709677240903383338931537196658106941368849695813962459",
+    "order": [
+      "gnfs",
+      "siqs"
+    ],
+    "budget_s": 1500,
+    "limits": {
+      "affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "cpu_max": [
+        "800000",
+        "100000"
+      ],
+      "memory_max": "8589934592",
+      "swap_max": "0",
+      "cpu": "Intel(R) Core(TM) Ultra 7 256V"
+    },
+    "power": {
+      "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+      "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+      "ac": "Online"
+    },
+    "verifier": "OpenSSL 3.5.9 29 Sep 2026",
+    "sha256": "6463f29e082b407a893883199e4d432861fb4730fef976d30f09ae6d9535f5ad"
+  },
+  "runs": [
+    {
+      "engine": "gnfs",
+      "wall_s": 823.0241598130001,
+      "returncode": 0,
+      "status": "verified",
+      "factors": [
+        "1039612653882824620274973502908803544440851037647",
+        "1297707482886149821481870049839150940826807718197"
+      ],
+      "power_samples": [
+        [
+          24.434687102999987,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          49.105254807000165,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          72.31456227700005,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          96.71316448100015,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          119.76542957100014,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          143.19948931300019,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          166.31978298000013,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          190.07878578500004,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          213.18072165800004,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          236.26048646100003,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          259.0969668980001,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          282.14454445800015,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          305.63852713000006,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          328.64258739800016,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          351.6667955180001,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          376.3266595570003,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          399.222559415,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          422.56853272900025,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          447.1818492719999,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          471.7208915360002,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          494.9018191119999,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          518.3052344100001,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          542.5826861690002,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          565.220598503,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          588.204771484,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          611.1194235359999,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          634.006588708,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          657.076501259,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          679.9785226080003,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          702.684491426,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          726.0975836590001,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          749.1026007579999,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          772.2998524090003,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          797.9349350450002,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          822.9967889550003,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          823.0241598130001,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ]
+      ],
+      "limits": {
+        "affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "cpu_max": [
+          "800000",
+          "100000"
+        ],
+        "memory_max": "8589934592",
+        "swap_max": "0",
+        "cpu": "Intel(R) Core(TM) Ultra 7 256V"
+      },
+      "engine_s": 821.1471112040001,
+      "cpu_s": 5818.78133,
+      "core_equivalents": 7.086161846770989,
+      "memory_peak_bytes": 756862976,
+      "peak_method": "cgroup",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+      "exit_code": 0,
+      "cpu_delta": {
+        "usage_usec": 5818781330,
+        "user_usec": 5434303624,
+        "system_usec": 384477706,
+        "nice_usec": 0,
+        "nr_periods": 8207,
+        "nr_throttled": 127,
+        "throttled_usec": 573783,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "eligible": true
+    },
+    {
+      "engine": "siqs",
+      "wall_s": 636.3960219239998,
+      "returncode": 0,
+      "status": "verified",
+      "factors": [
+        "1039612653882824620274973502908803544440851037647",
+        "1297707482886149821481870049839150940826807718197"
+      ],
+      "power_samples": [
+        [
+          25.58004012499987,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          50.59231568599989,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          74.28409786899965,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          97.94898662999958,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Online"
+          }
+        ],
+        [
+          142.85351465799977,
+          null
+        ],
+        [
+          168.84942268799978,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          193.73873644099967,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          222.0782024719997,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          246.51603812099984,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          271.54680716899975,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          295.7265158209998,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          320.84018582399995,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          345.72736683899984,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          369.6790047219997,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          394.0563429719996,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          422.7063443039997,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          449.44709682799976,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          474.26297090299977,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          498.63395619799985,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          524.0127979239996,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          555.1204336669998,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          583.119091005,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          607.8157321599997,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          632.5622728459998,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ],
+        [
+          636.3960219239998,
+          {
+            "plan": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "cpu": "Intel(R) Core(TM) Ultra 7 256V",
+            "ac": "Offline"
+          }
+        ]
+      ],
+      "limits": {
+        "affinity": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "cpu_max": [
+          "800000",
+          "100000"
+        ],
+        "memory_max": "8589934592",
+        "swap_max": "0",
+        "cpu": "Intel(R) Core(TM) Ultra 7 256V"
+      },
+      "engine_s": 635.137445289,
+      "cpu_s": 4969.285382,
+      "core_equivalents": 7.823952781966552,
+      "memory_peak_bytes": 318554112,
+      "peak_method": "cgroup",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+      "exit_code": 0,
+      "cpu_delta": {
+        "usage_usec": 4969285382,
+        "user_usec": 4929523114,
+        "system_usec": 39762269,
+        "nice_usec": 0,
+        "nr_periods": 6351,
+        "nr_throttled": 2302,
+        "throttled_usec": 17308197,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "eligible": false
+    }
+  ],
+  "comparison": {
+    "status": "incomplete or unmatched"
+  }
+}

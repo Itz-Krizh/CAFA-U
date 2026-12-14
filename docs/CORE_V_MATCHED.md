@@ -2,7 +2,7 @@
 
 The question is whether 320-bit balanced inputs justify replacing the present polynomial-family collector. The laptop result and a hosted result answer different questions. The tests use only the fixed [synthetic development composite](../benchmarks/core5_sub100_development.txt). No holdout, checkpoint, or stored relation database is used.
 
-**Result.** SIQS finished in 376.71 s and GNFS in 491.41 s on one four-vCPU AMD VM. Keep SIQS as the reference. The laptop GNFS time remains unmeasured.
+**Result.** SIQS finished in 376.71 s and GNFS in 491.41 s on one four-vCPU AMD VM. Keep SIQS as the reference. Both laptop WSL runs verified their factors, but a power change disqualified the pair.
 
 ## Laptop evidence
 
@@ -15,7 +15,24 @@ On 12 December the executable, libgmp-10.dll and libwinpthread-1.dll passed the 
 .\benchmarks\core5_reference.ps1 -BinaryDir .\core5-windows -OutputDir .\new-reference
 ```
 
-Both automated WSL enumeration and execution returned Wsl/E_ACCESSDENIED. No Windows Docker or local CADO-NFS executable was available. The laptop GNFS cell is **unmeasured**. Comparing 479.83 s directly to the earlier 747.16 s Xeon result would mix architectures, processors, software environments and thread counts. The earlier hosted number also included 3.92 s of image provisioning.
+### Preliminary WSL2 and Docker results, recorded 14 December 2026
+
+**Two verified splits, zero accepted laptop pairs.** After the automated WSL access denial, the operator ran [the paired harness](https://github.com/Itz-Krizh/CAFA-U/tree/f6c95e679883849401355b3da4706caf054af2f3/benchmarks/core5_pair) manually. The [original PAIR data](../benchmarks/core5_pair_laptop_preliminary.json) are transcribed from the terminal output with numeric precision and all power samples preserved. Both trial records match their corresponding entries in PAIR.
+
+| Engine in run order | Verified wall s | Group CPU s | Effective cores | Peak MiB | Factors verified | Trial eligible |
+|---|---:|---:|---:|---:|---|---|
+| GNFS | 823.024 | 5,818.781 | 7.086 | 721.80 | Yes | Yes |
+| SIQS | 636.396 | 4,969.285 | 7.824 | 303.80 | Yes | No |
+
+The Core Ultra 7 256V exposed CPUs 0–7. Both containers recorded an eight-CPU quota, 8 GiB memory limit and zero swap allowance. Both engines exited successfully and returned the same factors. On review, the factors from each trial multiplied to the development input, passed independent OpenSSL checks and matched the [Lucas proof](../benchmarks/core5_dev_lucas.json).
+
+- GNFS reported AC online at all 36 samples. Its elapsed time is a valid individual observation under this setup.
+- SIQS recorded four online samples, one missing reading and 20 offline samples. The last online reading was at 97.95 s, the missing one at 142.85 s and the first offline reading at 168.85 s. Every later reading was offline. These samples bracket the change without establishing its exact time.
+- The recorded comparison status is `incomplete or unmatched`. The reviewer's `Incomplete run` error reflects the eligibility check. Both factorizations completed. The missing sample and the power change each independently disqualify the comparison.
+
+Effective cores equal group CPU seconds divided by the inner engine elapsed time, not the full verified clock. Core occupancy does not reveal clock frequency, core mix or work completed per CPU second. The power change could affect all three. The log cannot identify the size or direction of its effect, so we cannot correct the SIQS time to an AC equivalent. No laptop speed ratio, architecture ranking, new reference time or milestone follows from this pair.
+
+The native Windows result uses a different build, scheduler and memory accounting. It cannot substitute for the missing eligible Linux control. The hosted result below remains separate. A controlled follow-up should rerun both engines on uninterrupted AC in a fresh directory, preferably in both orders using `--repeat`. Keep this attempt out of matched aggregates.
 
 ## Experimental design
 
