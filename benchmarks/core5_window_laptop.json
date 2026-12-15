@@ -1,0 +1,123 @@
+{
+  "kind": "incomplete native Windows development prefixes",
+  "trials": [
+    {
+      "variant": "control",
+      "exe_sha256": "746e5ea49e98fdb90fd4dbcd11d7268d3ec2354e0512afa6d8846f5645e68fae",
+      "log_sha256": "3649aa77f93f191cf7db17675ba4373ac4257f35eb5f18e3beeb704b2f8d519d",
+      "wall_s": 6.530100900010439,
+      "cpu_s": 42.734375,
+      "peak_bytes": 51281920,
+      "power_samples": 3,
+      "ac_without_saver": true,
+      "counts": {
+        "families": 64,
+        "polynomials": 131072,
+        "candidates": 7778101,
+        "smooth": 279,
+        "one_lp": 5404,
+        "two_lp": 12300,
+        "originals": 17983,
+        "rank": 17698,
+        "labels": 29490,
+        "lp_free": 285
+      },
+      "window": null
+    },
+    {
+      "variant": "window",
+      "exe_sha256": "52395034c2d15453360a35578bfe53e351f60372cfea1e518fa3fd8cfd7536d1",
+      "log_sha256": "f745efd8c1919f7c38fc5b7a6b7fee631bafeadca699879f91adc9d9f0013b6e",
+      "wall_s": 7.223055599999498,
+      "cpu_s": 50.015625,
+      "peak_bytes": 77602816,
+      "power_samples": 3,
+      "ac_without_saver": true,
+      "counts": {
+        "families": 64,
+        "polynomials": 131072,
+        "candidates": 7778101,
+        "smooth": 279,
+        "one_lp": 5404,
+        "two_lp": 12300,
+        "originals": 17983,
+        "rank": 17698,
+        "labels": 29490,
+        "lp_free": 285
+      },
+      "window": [
+        22620,
+        62334,
+        6,
+        271872
+      ]
+    },
+    {
+      "variant": "window",
+      "exe_sha256": "52395034c2d15453360a35578bfe53e351f60372cfea1e518fa3fd8cfd7536d1",
+      "log_sha256": "79b8ad9305329eb21b2009b463dba97f63bef6e20f4c53c16d15731ac23f1598",
+      "wall_s": 7.097242799995001,
+      "cpu_s": 49.203125,
+      "peak_bytes": 76546048,
+      "power_samples": 3,
+      "ac_without_saver": true,
+      "counts": {
+        "families": 64,
+        "polynomials": 131072,
+        "candidates": 7778101,
+        "smooth": 279,
+        "one_lp": 5404,
+        "two_lp": 12300,
+        "originals": 17983,
+        "rank": 17698,
+        "labels": 29490,
+        "lp_free": 285
+      },
+      "window": [
+        22620,
+        62334,
+        6,
+        271872
+      ]
+    },
+    {
+      "variant": "control",
+      "exe_sha256": "746e5ea49e98fdb90fd4dbcd11d7268d3ec2354e0512afa6d8846f5645e68fae",
+      "log_sha256": "0df5b05c5c80ee1d68507cbdf3b7d167384227aa6e50c45603e0b07127debf9b",
+      "wall_s": 6.124462100007804,
+      "cpu_s": 42.140625,
+      "peak_bytes": 51003392,
+      "power_samples": 3,
+      "ac_without_saver": true,
+      "counts": {
+        "families": 64,
+        "polynomials": 131072,
+        "candidates": 7778101,
+        "smooth": 279,
+        "one_lp": 5404,
+        "two_lp": 12300,
+        "originals": 17983,
+        "rank": 17698,
+        "labels": 29490,
+        "lp_free": 285
+      },
+      "window": null
+    }
+  ],
+  "consistent_power": true,
+  "window_over_control": {
+    "wall_s": [
+      1.106116997363387,
+      1.1588352877530188
+    ],
+    "cpu_s": [
+      1.1703839122486288,
+      1.167593622543567
+    ]
+  },
+  "mean_of_paired_ratios": {
+    "wall_s": 1.132476142558203,
+    "cpu_s": 1.168988767396098
+  },
+  "advance_to_full": false
+}

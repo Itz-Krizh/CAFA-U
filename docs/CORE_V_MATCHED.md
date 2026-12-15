@@ -39,13 +39,21 @@ SIQS used **36.75% less wall time** (a 1.581× speedup) and **30.47% less CPU ti
 
 GNFS used 2.58× the peak cgroup memory. Neither container recorded a memory-limit event. This rules out an observed hit on the cap, but says little about cache misses or bandwidth. CPU time is sensitive to clock speed, core assignment and stalls. It is not an instruction count.
 
-The laptop transcript contains no per-phase stdout, stderr or usage series. The [hosted phase analysis](#what-the-hosted-phase-logs-show) below identifies plausible sources of extra work. It cannot assign parts of the laptop's 240.653 s gap to specific phases. The offline commands below can process the original laptop logs without rerunning a solver.
+### What the laptop logs show
+
+The [laptop phase counters](../benchmarks/core5_laptop_phases.json) come from the supplied GNFS stderr followed by SIQS stdout. The [extractor](../benchmarks/core5_laptop_trace.py) checks the two composite identifiers and returned factor pairs against the verified summary, and checks the SIQS rank identity. This links the supplied streams by input and outcome. The text alone cannot authenticate the original run or establish the precise timing of overlapping work.
+
+SIQS spent **408.8 s in collection** (98.72% of verified wall time), then reported 0.573 s for matrix construction, 3.530 s for Lanczos and 0.216 s for dependencies. These three timers sum to 4.319 s. The backend rounded its wall time to 413.2 s. The difference from 414.120 s includes measurement boundaries and verification. The complete allowance outside collection was about **5.32 s**. The second dependency split the composite.
+
+CADO needed **seven purge passes**. The first 2,200,211 raw relations left a deficit of 51,475 after filtering. Another 239,989 raw relations took the final excess to +150. The merged matrix contained 163,383 rows with weight 13,953,851. CADO reported 52.76 s real for block Wiedemann, versus 3.530 s for SIQS Lanczos on a 61,478 by 61,542 matrix with 4,536,493 nonzeros. These are different linear algebra methods and workloads. Cumulative real times for duplicate removal and singleton removal were 35.752 s and 28.679 s respectively. CADO's aggregate lattice-sieving timer of 2,108.17 s covers multiple workers. Adding it to those elapsed timers would double count parallel work. Larger linear algebra and repeated filtering help explain the difference, but the logs cannot uniquely allocate the entire gap.
 
 ### Gap to 100 seconds
 
 **Measured:** 414.120 s is 35.880 s below 450 and 314.120 s above 100. Getting below 100 s requires a speedup greater than 4.1412× over this run.
 
 **Conditional calculation:** 3,266.934 CPU seconds divided across eight continuously occupied cores would take 408.367 s at unchanged CPU cost, before outer overhead. A sub-100 run has less than 800 CPU seconds available on eight cores. That requires over 75.51% less group CPU time on this CPU-only path. Even perfect scheduling would save only about 5.00 s of the current inner timer. This calculation only constrains the measured workload at fixed CPU cost. Other algorithms or hardware can change that cost.
+
+Holding the measured 5.32 s outside collection fixed leaves less than 94.68 s for collection. This requires a collection speedup above 4.3177× if the workload stays unchanged.
 
 The Windows run used fewer recorded CPU seconds but occupied 5.74 cores on average. The faster WSL result does not isolate a virtualization benefit. Builds, accounting boundaries, scheduler behavior and background load differed. The earlier **eligible GNFS trial** took 823.024 s even on AC. Its repeat took 20.44% less wall time and 19.25% less CPU time. This spread cautions against generalizing from one accepted pair. We cannot attribute it to a particular background application.
 
@@ -129,7 +137,7 @@ Six additional collection rounds added 314,925 raw relations before CADO accepte
 
 **Keep standard 2LP SIQS as the development reference.** Stock GNFS lost on the laptop and hosted machine. Both tests used the same single composite and GNFS-first order. Neither establishes a universal winner at 320 bits, a crossover size or a confidence interval. Keep the preliminary pair excluded. No dispatcher, Core IV or checkpoint behavior changes follow from this study.
 
-The next question is whether the WSL result also spends nearly all its time collecting. Read its saved logs first. If confirmed, assess ways to lower CPU cost per usable combination through to matrix readiness. Require a verified end-to-end improvement before promotion. No new evidence supports repeating the rejected sparse GPU path, 3LP, smaller base, wider products, AVX2 or PGO trials. A second long comparison is warranted only for a defined question, such as testing an order effect or a new algorithm on separate development inputs.
+The [follow-up experiments](CORE_V_COLLECTION.md) tested 16-polynomial windows and pilot-based family selection. Neither qualified for a full run. Keep previous sparse GPU, 3LP, smaller base, wider products, AVX2 and PGO trials closed pending new evidence. A second long comparison needs a specific research question.
 
 ### Reproduce the analysis without factoring
 

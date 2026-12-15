@@ -1,0 +1,81 @@
+{
+  "kind": "offline graph replay",
+  "exploratory": true,
+  "log_sha256": "1864739565698ebee8a898e3c8dba66c0146077fb522bf82e91c916fd933d855",
+  "engine_crosschecks": [
+    {
+      "originals": 44924,
+      "rank": 44186,
+      "lp_free": 738,
+      "polynomials": 327680,
+      "target": 62431
+    },
+    {
+      "originals": 87829,
+      "rank": 86284,
+      "lp_free": 1545,
+      "polynomials": 643072,
+      "target": 62431
+    }
+  ],
+  "analysis_counts": {
+    "originals": 80657,
+    "rank": 79250,
+    "lp_free": 1407
+  },
+  "halves": [
+    {
+      "polynomials_per_policy": 165888,
+      "families": 144,
+      "pilot_tail_correlation": -0.06125198799913828,
+      "ordinary": {
+        "originals": 22598,
+        "rank": 22235,
+        "lp_free": 363
+      },
+      "selected": {
+        "originals": 22658,
+        "rank": 22271,
+        "lp_free": 387
+      },
+      "random_seed": 320,
+      "upper_lp_free": 503,
+      "upper_over_ordinary": 1.3856749311294765,
+      "random_lp_free": {
+        "replays": 99,
+        "median": 380,
+        "p95": 397,
+        "at_least_selected": 33
+      },
+      "selected_over_stronger_baseline": 1.018421052631579,
+      "advance": false
+    },
+    {
+      "polynomials_per_policy": 165888,
+      "families": 144,
+      "pilot_tail_correlation": 0.06677568325667227,
+      "ordinary": {
+        "originals": 22680,
+        "rank": 22314,
+        "lp_free": 366
+      },
+      "selected": {
+        "originals": 22658,
+        "rank": 22268,
+        "lp_free": 390
+      },
+      "random_seed": 464,
+      "upper_lp_free": 505,
+      "upper_over_ordinary": 1.3797814207650274,
+      "random_lp_free": {
+        "replays": 99,
+        "median": 371,
+        "p95": 394,
+        "at_least_selected": 8
+      },
+      "selected_over_stronger_baseline": 1.0512129380053907,
+      "advance": false
+    }
+  ],
+  "advance_to_online": false
+}
