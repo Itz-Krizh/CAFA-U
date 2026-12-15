@@ -61,7 +61,7 @@ jobs:
             grep '^# cafa prefix 32768 ' "../$variant.log" > "../$variant.counts"
           done
           grep '^# cafa window 16 first' ../window.log
-          diff -u ../control.counts ../window.counts
+          test "$(cat ../control.counts)" = "$(cat ../window.counts)"
           printf '%s\n' 'GMP source: https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz' \
             'MSYS2 runtime recipes: https://github.com/msys2/MINGW-packages' >> ../core5-windows/runtime-packages.txt
       - uses: actions/upload-artifact@v4
