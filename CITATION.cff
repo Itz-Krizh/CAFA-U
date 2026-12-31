@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use CAFA-U in research, please cite this software and identify the version or commit used."
+title: "CAFA-U: Hybrid Integer Factorisation Engine"
+type: software
+authors:
+  - name: "CAFA-U contributors"
+version: "0.9.0"
+repository-code: "https://github.com/Itz-Krizh/CAFA-U"
+url: "https://github.com/Itz-Krizh/CAFA-U"
+abstract: "An experimental C++20 integer factorisation engine combining the CAFA V10 core, Chunk Mathematics, GMP multiprecision arithmetic, Pollard-Brent rho, Pollard p-1, ECM and SIQS, with reproducible performance benchmarks."
+keywords:
+  - "integer factorisation"
+  - "integer factorization"
+  - "computational number theory"
+  - "semiprimes"
+  - "quadratic sieve"
+  - "SIQS"
+  - "multiprecision arithmetic"
