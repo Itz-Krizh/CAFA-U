@@ -1,8 +1,12 @@
-# CAFA-U 0.9.0
+# CAFA-U — High-Performance Integer Factorisation Engine
 
-**Stable release · Linux x86-64**
+**CAFA Universal · Stable release 0.9.0 · Linux x86-64 · GPLv3**
 
-CAFA Universal is an experimental hybrid integer factorisation engine. It combines the native CAFA V10 core and Chunk Mathematics determinant tests with GMP multiprecision arithmetic, Pollard–Brent rho, Pollard p−1, two-stage ECM and a self-initializing quadratic sieve (SIQS). The larger SIQS collector supports double large-prime recovery, parallel collection, checkpoint replay and hybrid sparse/dense GF(2) elimination.
+CAFA-U (CAFA Universal) is an open-source experimental integer factorisation (integer factorization) engine written in C++20 for computational number theory. It combines the native CAFA V10 core and Chunk Mathematics determinant tests with GMP multiprecision arithmetic, Pollard–Brent rho, Pollard p−1, two-stage elliptic curve factorisation (ECM) and a self-initializing quadratic sieve (SIQS). The larger SIQS collector supports double large-prime recovery, parallel collection, checkpoint replay and hybrid sparse/dense GF(2) elimination.
+
+CAFA-U is designed for research into prime factorisation, semiprime factorisation and the performance of hybrid factoring algorithms. It provides a native command-line interface, exact factor-product verification and reproducible comparison benchmarks. In a frozen 100-case benchmark of balanced 256-bit semiprimes using the pinned msiqs backend, it achieved a 12.33-second median process wall time. The measured results, experimental limits and comparison conditions are documented below.
+
+[Download CAFA-U 0.9.0](https://github.com/Itz-Krizh/CAFA-U/releases/tag/v0.9.0) · [Performance and methodology](docs/PERFORMANCE.md) · [Cite CAFA-U](CITATION.cff) · [Report an issue](https://github.com/Itz-Krizh/CAFA-U/issues)
 
 ## Quick start
 
@@ -212,3 +216,5 @@ Full verification uses archived synthetic inputs and a deterministic new native 
 ## Publication and attribution
 
 CAFA-U is distributed under the repository's [GNU General Public License v3](LICENSE). The project began with Chunk Mathematics and received AI assistance with mathematical derivations, implementation, benchmarks and documentation. Dana Jacobsen's msiqs retains its MIT license, included with the release packages. GMP is a system dependency.
+
+For software citations, use the machine-readable [CITATION.cff](CITATION.cff) and identify the release or commit tested. Cite the corresponding benchmark evidence when reporting performance comparisons.
