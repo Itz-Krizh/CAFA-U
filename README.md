@@ -6,7 +6,7 @@ CAFA-U (CAFA Universal) is an open-source experimental integer factorisation (in
 
 CAFA-U is designed for research into prime factorisation, semiprime factorisation and the performance of hybrid factoring algorithms. It provides a native command-line interface, exact factor-product verification and reproducible comparison benchmarks. In a frozen 100-case benchmark of balanced 256-bit semiprimes using the pinned msiqs backend, it achieved a 12.33-second median process wall time. The measured results, experimental limits and comparison conditions are documented below.
 
-[Download CAFA-U 0.9.0](https://github.com/Itz-Krizh/CAFA-U/releases/tag/v0.9.0) · [Performance and methodology](docs/PERFORMANCE.md) · [Cite CAFA-U](CITATION.cff) · [Report an issue](https://github.com/Itz-Krizh/CAFA-U/issues)
+[Download CAFA-U 0.9.0](https://github.com/Itz-Krizh/CAFA-U/releases/tag/v0.9.0) · [Performance and methodology](docs/PERFORMANCE.md) · [Cite CAFA-U](CITATION.cff)
 
 ## Quick start
 
@@ -130,7 +130,7 @@ Every case finished within 30 seconds. All 100 splits came from msiqs.
 | 95th percentile | 18.30 s |
 | Slowest | 20.74 s |
 
-The build pinned [Core IV](/Itz-Krizh/CAFA-U/commit/758b475eea732ecfe86012123ed1091c46dc0f7d) and
+The build pinned [Core IV](https://github.com/Itz-Krizh/CAFA-U/commit/758b475eea732ecfe86012123ed1091c46dc0f7d) and
 [msiqs](https://github.com/danaj/msiqs/commit/6051f4cdb825c41e9a3b0d4540448b4aa2b2064f).
 After the build, the generator drew distinct pairs of 128-bit primes with
 exactly 256-bit products. Ten Linux runners timed copies of the same
